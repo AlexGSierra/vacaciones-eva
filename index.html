@@ -986,16 +986,91 @@
         var today = startOfDay(new Date());
         function offset(days) { return new Date(today.getTime() + days * DAY); }
 
-        /* La app arranca sin datos: no hay vacaciones ni solicitudes
-           precargadas. Las solicitudes se agregan solo cuando un
-           usuario captura una en esta sesión. */
+        /* La app arranca sin datos locales: las solicitudes viven en la
+           hoja compartida de Google Sheets y se descargan al cargar
+           (loadRequestsFromSheet). Si la descarga falla, la app queda
+           vacía, sin datos de prueba. */
         var entryIdCounter = 0;
         var entries = [];
 
-        /* Requests submitted from the user view during this session.
-           In-memory only: nothing is persisted anywhere. */
+        /* Requests submitted from the user view during this session,
+           kept so they stay pinned in "Próximas vacaciones". */
         var myRequests = [];
         var folioCounter = 0;
+
+        /* ---------- Base de datos compartida (Google Sheets) ----------
+           Aplicación web de Google Apps Script: GET devuelve todas las
+           solicitudes; POST crea una fila o cambia su estado. Se usa
+           Content-Type text/plain para evitar el preflight de CORS
+           (Apps Script sigue redirecciones). */
+        var API_URL = "https://script.google.com/macros/s/AKfycbyuVgMkYIeXxu8eEoXWeD034VBtmtC2Xc2w2oT4qsrq76zKaPLMiQtzB54CXu_u-rNg/exec";
+
+        function toISODate(d) {
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+
+        function apiPost(payload) {
+          return fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).then(function (data) {
+            if (!data || data.ok !== true) throw new Error("La base de datos no aceptó el cambio.");
+            return data;
+          });
+        }
+
+        /* Descarga todas las solicitudes de la hoja y llena `entries`,
+           mapeando cada fila al formato interno (fechas como Date).
+           Ajusta folioCounter al folio más alto existente para no
+           repetir folios. Si la descarga falla, se conserva el estado
+           actual (vacío al arrancar). */
+        function loadRequestsFromSheet() {
+          return fetch(API_URL).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).then(function (data) {
+            if (!data || data.ok !== true || !Array.isArray(data.requests)) throw new Error("Respuesta inesperada de la base de datos.");
+            var maxFolio = 0;
+            var loaded = data.requests.map(function (r) {
+              var m = /(\d+)\s*$/.exec(String(r.folio || ""));
+              var num = m ? parseInt(m[1], 10) : 0;
+              if (num > maxFolio) maxFolio = num;
+              var startD = parseDateInput(String(r.inicio || ""));
+              var endD = parseDateInput(String(r.fin || "")) || startD;
+              var dias = parseInt(r.dias, 10);
+              if (isNaN(dias)) dias = (startD && endD) ? businessDays(startD, endD) : 0;
+              entryIdCounter += 1;
+              return {
+                id: entryIdCounter,
+                name: String(r.nombre || ""),
+                dept: safeDept(String(r.departamento || "")),
+                turno: safeTurno(String(r.turno || "")),
+                start: startD || today,
+                end: endD || today,
+                status: ["pendiente", "aprobada", "rechazada", "cancelada"].indexOf(String(r.estado || "")) !== -1 ? String(r.estado) : "pendiente",
+                folio: String(r.folio || ""),
+                nomina: String(r.nomina || ""),
+                diasHabiles: dias,
+                observaciones: String(r.observaciones || "")
+              };
+            });
+            /* Conservar solicitudes capturadas en esta sesión que aún
+               no vengan en la descarga (p. ej. enviadas mientras la
+               carga inicial estaba en curso). */
+            var loadedFolios = loaded.map(function (e) { return e.folio; });
+            var localOnly = entries.filter(function (e) { return loadedFolios.indexOf(e.folio) === -1; });
+            entries = loaded.concat(localOnly);
+            if (maxFolio > folioCounter) folioCounter = maxFolio;
+          }).catch(function () {
+            /* Sin conexión o error de la hoja: se conserva el estado
+               actual (vacío al arrancar). */
+          });
+        }
 
         function esc(s) {
           return String(s).replace(/[&<>"']/g, function (ch) {
@@ -1349,22 +1424,34 @@
             var reason = approvalBlockReason(entry);
             if (reason) { showAprobError("No se pudo aprobar a " + entry.name + ": " + reason); window.scrollTo(0, 0); return; }
           }
+          if (entry._saving) return;
+          entry._saving = true;
           showAprobError("");
-          entry.status = newStatus;
-          refreshSupervisor();
-          renderMyRequests();
-          // Keep the confirmation panel in sync if it shows this folio
-          var confBadge = document.querySelector("[data-conf-folio=\"" + entry.folio + "\"]");
-          if (confBadge) {
-            var st = displayStatus(entry);
-            confBadge.className = "badge " + st;
-            confBadge.textContent = statusLabel(st);
-          }
-          var confHead = document.getElementById("confHeadText");
-          if (confHead && confHead.getAttribute("data-folio") === entry.folio) {
-            confHead.textContent = newStatus === "aprobada" ? "Solicitud aprobada" : newStatus === "cancelada" ? "Solicitud cancelada — días liberados" : "Solicitud rechazada";
-            confHead.style.color = newStatus === "aprobada" ? "var(--green)" : "var(--red)";
-          }
+          /* El cambio se guarda primero en la hoja compartida; solo si
+             el POST funciona se aplica el nuevo estado localmente. Si
+             falla, se muestra el error y el estado no cambia. */
+          apiPost({ action: "setStatus", folio: entry.folio, estado: newStatus }).then(function () {
+            entry._saving = false;
+            entry.status = newStatus;
+            refreshSupervisor();
+            renderMyRequests();
+            // Keep the confirmation panel in sync if it shows this folio
+            var confBadge = document.querySelector("[data-conf-folio=\"" + entry.folio + "\"]");
+            if (confBadge) {
+              var st = displayStatus(entry);
+              confBadge.className = "badge " + st;
+              confBadge.textContent = statusLabel(st);
+            }
+            var confHead = document.getElementById("confHeadText");
+            if (confHead && confHead.getAttribute("data-folio") === entry.folio) {
+              confHead.textContent = newStatus === "aprobada" ? "Solicitud aprobada" : newStatus === "cancelada" ? "Solicitud cancelada — días liberados" : "Solicitud rechazada";
+              confHead.style.color = newStatus === "aprobada" ? "var(--green)" : "var(--red)";
+            }
+          }).catch(function () {
+            entry._saving = false;
+            showAprobError("No se pudo guardar el cambio de " + entry.name + " en la base de datos. Revisa tu conexión e inténtalo de nuevo; el estado no se modificó.");
+            window.scrollTo(0, 0);
+          });
         }
 
         document.addEventListener("click", function (ev) {
@@ -1746,12 +1833,10 @@
             return;
           }
 
-          folioCounter += 1;
-          entryIdCounter += 1;
           var folio = "VAC-" + today.getFullYear() + "-"
-            + ("00" + folioCounter).slice(-3);
+            + ("00" + (folioCounter + 1)).slice(-3);
           var entry = {
-            id: entryIdCounter,
+            id: entryIdCounter + 1,
             name: nombre,
             dept: dept,
             turno: turno,
@@ -1763,20 +1848,51 @@
             diasHabiles: diasHabiles,
             observaciones: inObs.value.trim()
           };
-          entries.push(entry);
-          myRequests.unshift(entry);
 
-          /* Point the availability calendar at the new request so it is
-             visible as soon as the view changes. */
-          selected = start;
-          view = new Date(start.getFullYear(), start.getMonth(), 1);
-          refreshAllViews();
+          /* La solicitud se guarda primero en la hoja compartida; solo
+             si el POST funciona se agrega localmente y se muestra la
+             confirmación con el folio. Si el POST falla, se muestra el
+             error y la solicitud NO se agrega. */
+          var submitBtn = form.querySelector('button[type="submit"]');
+          submitBtn.disabled = true;
+          var submitLabel = submitBtn.textContent;
+          submitBtn.textContent = "Enviando…";
+          apiPost({
+            action: "create",
+            folio: entry.folio,
+            nomina: entry.nomina,
+            nombre: entry.name,
+            departamento: entry.dept,
+            turno: entry.turno,
+            inicio: toISODate(entry.start),
+            fin: toISODate(entry.end),
+            dias: entry.diasHabiles,
+            observaciones: entry.observaciones
+          }).then(function () {
+            folioCounter += 1;
+            entryIdCounter += 1;
+            entries.push(entry);
+            myRequests.unshift(entry);
 
-          renderConfirmation(entry);
-          renderMyRequests();
-          form.reset();
-          daysPreview.textContent = "";
-          document.getElementById("confirmation").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            /* Point the availability calendar at the new request so it is
+               visible as soon as the view changes. */
+            selected = start;
+            view = new Date(start.getFullYear(), start.getMonth(), 1);
+            refreshAllViews();
+
+            renderConfirmation(entry);
+            renderMyRequests();
+            form.reset();
+            daysPreview.textContent = "";
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitLabel;
+            document.getElementById("confirmation").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }).catch(function () {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitLabel;
+            formError.textContent = "No se pudo guardar tu solicitud en la base de datos. Revisa tu conexión e inténtalo de nuevo; tu solicitud no se envió.";
+            formError.hidden = false;
+          });
         });
 
         refreshAllViews();
@@ -1784,6 +1900,13 @@
         /* Land on the page named by the URL: a supervisor opening
            #/aprobacion goes straight to the separate approval page. */
         showView(viewFromHash() || "calendario", { keepHash: true });
+        /* Descargar las solicitudes de la hoja compartida y, al
+           terminar, refrescar todas las vistas con lo guardado. */
+        loadRequestsFromSheet().then(function () {
+          refreshAllViews();
+          renderMyRequests();
+          updateUserSummary();
+        });
       })();
     </script>
   </body>
