@@ -1,0 +1,1931 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Vacaciones EVA — Solicitud de vacaciones</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --wine: #8b1e3f;
+        --wine-dark: #6d1731;
+        --wine-soft: #f7e8ec;
+        --ink: #17191d;
+        --header-bg: #101114;
+        --header-fg: #f5f5f6;
+        --bg: #f4f4f6;
+        --card: #ffffff;
+        --card-border: #e7e7ea;
+        --field-bg: #f7f7f8;
+        --text: #1d2025;
+        --muted: #62676f;
+        --faint: #9aa0a8;
+        --cell-other: #f7f8f9;
+        --cream: #fdf3d8;
+        --cream-border: #ecd28a;
+        --green: #1e7d4f;
+        --green-soft: #e3f2e9;
+        --amber: #b06f00;
+        --amber-soft: #fdf0da;
+        --red: #b3261e;
+        --red-soft: #fbe9e7;
+        --shadow: 0 10px 30px rgba(23, 12, 18, 0.07), 0 2px 6px rgba(23, 12, 18, 0.04);
+        --radius: 20px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --wine: #d96b8c;
+          --wine-dark: #e58aa5;
+          --wine-soft: #3a1f28;
+          --ink: #eceef1;
+          --header-bg: #0b0b0d;
+          --header-fg: #f5f5f6;
+          --bg: #141518;
+          --card: #1f2126;
+          --card-border: #33363d;
+          --field-bg: #26282e;
+          --cream: #3a2d14;
+          --cream-border: #6d5518;
+          --text: #eceef1;
+          --muted: #a6abb4;
+          --faint: #767c86;
+          --cell-other: #191b1f;
+          --green: #5cc48d;
+          --green-soft: #1d3328;
+          --amber: #eda93c;
+          --amber-soft: #3a2d14;
+          --red: #ef8a84;
+          --red-soft: #3d2220;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      h1, h2, h3 { font-family: "Archivo", "Segoe UI", system-ui, sans-serif; margin: 0; }
+      button { font: inherit; cursor: pointer; }
+      button, select { min-height: 2.5rem; }
+
+      /* ---------- Header: degradado negro → vino del diseño ---------- */
+      .topbar {
+        background: linear-gradient(112deg, #050506 0%, #1c0a12 34%, #57142a 68%, #8b1e3f 100%);
+        color: var(--header-fg);
+        border-radius: 0 0 28px 28px;
+        box-shadow: 0 14px 30px rgba(43, 8, 22, 0.28);
+      }
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 22px 26px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .topbar .mark {
+        width: 44px; height: 44px; flex: 0 0 auto;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.13);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        display: grid; place-items: center;
+      }
+      .topbar .mark svg { width: 23px; height: 23px; fill: #fff; }
+      .topbar h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1.12; max-width: 300px; }
+      .topbar p { margin: 3px 0 0; font-size: 0.92rem; color: #eccdd7; }
+      .topbar .today-chip {
+        margin-left: auto;
+        font-size: 0.88rem; font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        padding: 8px 14px;
+        color: #fff;
+        white-space: nowrap;
+        text-transform: capitalize;
+      }
+      .cm-badge {
+        width: 44px; height: 44px; flex: 0 0 auto;
+        border-radius: 50%;
+        background: #171114;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #fff;
+        display: grid; place-items: center;
+        font-family: "Archivo", sans-serif; font-weight: 700; font-size: 0.85rem;
+        letter-spacing: 0.03em;
+      }
+
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 110px; }
+
+      /* ---------- Summary ---------- */
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px 16px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+        min-width: 0;
+      }
+      .stat .icon {
+        width: 36px; height: 36px; flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--wine);
+        color: #fff;
+        display: grid; place-items: center;
+      }
+      .stat .icon svg { width: 19px; height: 19px; }
+      @media (prefers-color-scheme: dark) {
+        .stat .icon { color: #141518; }
+      }
+      .stat .label { font-size: 0.72rem; color: var(--muted); font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+      .stat .num { font-family: "Archivo", sans-serif; font-size: 2.75rem; font-weight: 800; line-height: 1; text-align: center; color: var(--text); }
+      .stat .sub { font-size: 0.8rem; color: var(--faint); text-align: center; }
+
+      /* Pastilla de estado centrada, como la del diseño */
+      .status-pill-row { display: flex; justify-content: center; margin: 2px 0 20px; }
+      .status-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--cream);
+        border: 1.5px solid var(--cream-border);
+        color: var(--wine);
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-weight: 700; font-size: 0.95rem;
+        text-align: center;
+      }
+      .status-pill svg { width: 17px; height: 17px; flex: 0 0 auto; }
+
+      /* ---------- Layout ---------- */
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 20px;
+        align-items: start;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px;
+      }
+      .panel h2 { font-size: 1.15rem; font-weight: 700; }
+
+      /* ---------- Filters + month nav ---------- */
+      .cal-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .cal-head .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+      .pill {
+        border: 1.5px solid var(--wine);
+        background: transparent;
+        color: var(--wine);
+        border-radius: 999px;
+        padding: 6px 16px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        min-height: 2.5rem;
+      }
+      .pill[aria-pressed="true"] { background: var(--wine); color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .pill[aria-pressed="true"] { color: #141518; }
+      }
+      .month-nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+      .month-nav .month-name {
+        font-family: "Archivo", sans-serif;
+        font-weight: 700; font-size: 1.05rem;
+        min-width: 9.5rem; text-align: center;
+        text-transform: capitalize;
+      }
+      .nav-btn {
+        width: 40px; height: 40px;
+        border: 1px solid var(--card-border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 9px;
+        font-size: 1.15rem; line-height: 1;
+        display: grid; place-items: center;
+      }
+      .nav-btn:hover { border-color: var(--wine); color: var(--wine); }
+      .hoy-btn {
+        border: 1px solid var(--card-border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 6px 14px;
+        font-weight: 600;
+      }
+      .hoy-btn:hover { border-color: var(--wine); color: var(--wine); }
+
+      /* ---------- Calendar grid ---------- */
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .cal .dow {
+        padding: 9px 4px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: var(--muted);
+        background: var(--cell-other);
+        border-bottom: 1px solid var(--card-border);
+      }
+      .day {
+        min-height: 104px;
+        padding: 6px;
+        border-right: 1px solid var(--card-border);
+        border-bottom: 1px solid var(--card-border);
+        background: var(--card);
+        text-align: left;
+        display: flex; flex-direction: column; gap: 3px;
+        width: 100%;
+        color: var(--text);
+      }
+      .day:nth-child(7n) { border-right: none; }
+      .day.other { background: var(--cell-other); }
+      .day.other .dnum { color: var(--faint); }
+      .day:hover { outline: 2px solid var(--wine); outline-offset: -2px; }
+      .day.selected { outline: 2.5px solid var(--wine); outline-offset: -2.5px; }
+      .day .dnum {
+        font-weight: 700; font-size: 0.92rem;
+        display: inline-flex; align-items: center; gap: 5px;
+      }
+      .day.today .dnum::after {
+        content: "";
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--wine);
+      }
+      .chip {
+        display: block;
+        font-size: 0.74rem; font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        line-height: 1.5;
+      }
+      .chip.curso { background: var(--wine); color: #fff; }
+      .chip.aprobada { background: var(--green-soft); color: var(--green); }
+      .chip.pendiente { background: var(--amber-soft); color: var(--amber); }
+      .chip.rechazada { background: var(--red-soft); color: var(--red); text-decoration: line-through; }
+      @media (prefers-color-scheme: dark) {
+        .chip.curso { color: #141518; }
+      }
+      .chip.more { background: transparent; color: var(--muted); padding-left: 2px; }
+      .chip .n-first { display: none; }
+
+      .legend {
+        display: flex; gap: 18px; flex-wrap: wrap;
+        margin-top: 14px;
+        font-size: 0.88rem; color: var(--muted);
+      }
+      .legend span { display: inline-flex; align-items: center; gap: 7px; }
+      .dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+      .dot.curso { background: var(--wine); }
+      .dot.aprobada { background: var(--green); }
+      .dot.pendiente { background: var(--amber); }
+      .dot.rechazada { background: var(--red); }
+
+      /* ---------- Supervisor approve / reject ---------- */
+      .person { flex-wrap: wrap; }
+      .sup-actions {
+        flex: 1 0 100%;
+        display: flex; gap: 8px; flex-wrap: wrap;
+        margin-top: 4px; padding-left: 52px;
+      }
+      .btn-approve, .btn-reject {
+        border-radius: 8px;
+        padding: 7px 16px;
+        font-weight: 700; font-size: 0.9rem;
+        min-height: 2.4rem;
+      }
+      .btn-approve { background: var(--green); color: #fff; border: 1.5px solid var(--green); }
+      .btn-approve:hover { filter: brightness(0.92); }
+      .btn-reject { background: transparent; color: var(--red); border: 1.5px solid var(--red); }
+      .btn-reject:hover { background: var(--red-soft); }
+      @media (prefers-color-scheme: dark) {
+        .btn-approve { color: #141518; }
+      }
+      .upcoming-actions {
+        flex: 1 0 100%;
+        display: flex; gap: 8px; flex-wrap: wrap;
+        padding-left: 52px; margin-top: 2px;
+      }
+      .upcoming-actions .btn-approve, .upcoming-actions .btn-reject {
+        padding: 5px 12px; font-size: 0.85rem; min-height: 2.1rem;
+      }
+      .pending-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+      .pending-empty { color: var(--muted); margin: 12px 0 0; }
+      @media (max-width: 640px) {
+        .sup-actions, .upcoming-actions { padding-left: 0; }
+        .sup-actions .btn-approve, .sup-actions .btn-reject { flex: 1; }
+        .upcoming-actions .btn-approve, .upcoming-actions .btn-reject { flex: 1; }
+      }
+      .hint { margin: 10px 0 0; font-size: 0.85rem; color: var(--faint); }
+
+      /* ---------- Day detail ---------- */
+      .detail { margin-top: 20px; }
+      .detail h3 { font-size: 1rem; font-weight: 700; text-transform: capitalize; }
+      .detail .empty { color: var(--muted); margin: 8px 0 0; }
+      .detail ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+      .person {
+        display: flex; align-items: center; gap: 12px;
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .avatar {
+        width: 40px; height: 40px; flex: 0 0 auto;
+        border-radius: 50%;
+        display: grid; place-items: center;
+        font-family: "Archivo", sans-serif; font-weight: 700; font-size: 0.85rem;
+        color: #fff; background: var(--wine);
+      }
+      .avatar.smed { background: #38618c; }
+      .avatar.resinas { background: #1e7d4f; }
+      .avatar.procesos { background: #7a5fa0; }
+      .person .who { min-width: 0; }
+      .person .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .person .who small { color: var(--muted); }
+      .badge {
+        margin-left: auto; flex: 0 0 auto;
+        font-size: 0.78rem; font-weight: 700;
+        padding: 3px 10px; border-radius: 999px;
+      }
+      .badge.curso { background: var(--wine); color: #fff; }
+      .badge.aprobada { background: var(--green-soft); color: var(--green); }
+      .badge.pendiente { background: var(--amber-soft); color: var(--amber); }
+      .badge.rechazada { background: var(--red-soft); color: var(--red); }
+      .badge.cancelada { background: #e8e9eb; color: var(--muted); text-decoration: line-through; }
+      .chip.cancelada { background: #e8e9eb; color: var(--muted); text-decoration: line-through; }
+      .dot.cancelada { background: #9aa0a8; }
+      .btn-cancel {
+        border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 0.9rem; min-height: 2.4rem;
+        background: transparent; color: var(--text); border: 1.5px solid var(--muted);
+      }
+      .btn-cancel:hover { background: var(--cell-other); }
+      .rules-box { background: var(--wine-soft); border: 1px solid var(--wine); border-radius: 10px; padding: 14px; font-size: 0.93rem; }
+      .rules-box h3 { font-size: 0.98rem; margin-bottom: 6px; }
+      .rules-box ul { margin: 6px 0 0 18px; padding: 0; }
+      .rules-box li { margin-bottom: 4px; }
+      .aprob-error { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); border-radius: 10px; padding: 10px 12px; font-weight: 600; margin: 12px 0 0; }
+      @media (prefers-color-scheme: dark) { .badge.curso { color: #141518; } }
+      .coverage {
+        margin-top: 12px;
+        border: 1px solid var(--red);
+        background: var(--red-soft);
+        color: var(--red);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.9rem; font-weight: 600;
+      }
+
+      /* ---------- Side column ---------- */
+      .side { display: grid; gap: 20px; }
+      .upcoming { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
+      .upcoming li {
+        display: flex; align-items: center; gap: 12px;
+        padding: 9px 4px;
+        border-bottom: 1px solid var(--card-border);
+      }
+      .upcoming li:last-child { border-bottom: none; }
+      .upcoming .who { min-width: 0; flex: 1; }
+      .upcoming .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.97rem; }
+      .upcoming .who small { color: var(--muted); letter-spacing: 0.03em; }
+      .upcoming .when { text-align: right; font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+      .upcoming .when .dot { display: inline-block; margin-top: 4px; }
+      .note {
+        border-radius: 10px; padding: 14px;
+        font-size: 0.93rem;
+      }
+      .note h3 { font-size: 0.98rem; margin-bottom: 4px; }
+      .note p { margin: 0; }
+      .note.ok { background: var(--green-soft); color: var(--green); }
+      .note.warn { background: var(--red-soft); color: var(--red); }
+
+      footer {
+        max-width: 1120px; margin: 0 auto;
+        padding: 4px 20px 110px;
+        color: var(--faint); font-size: 0.85rem;
+      }
+
+      /* ---------- View switcher ---------- */
+      .view-switch {
+        display: flex; gap: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 999px;
+        padding: 4px;
+        flex-wrap: wrap;
+      }
+      .view-btn {
+        border: none;
+        background: transparent;
+        color: #f3dde3;
+        border-radius: 999px;
+        padding: 6px 16px;
+        font-weight: 700;
+        min-height: 2.25rem;
+        white-space: nowrap;
+      }
+      .view-heading { margin-bottom: 16px; }
+      .view-heading h2 { font-size: 1.35rem; font-weight: 800; }
+      .view-heading p { color: var(--muted); margin: 4px 0 0; max-width: 720px; }
+      .view-btn:hover { color: #fff; }
+      .view-btn[aria-pressed="true"] { background: #fff; color: var(--wine); }
+      a.view-btn { text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+      .sep-tag {
+        font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+        border: 1px solid currentColor; border-radius: 999px; padding: 1px 7px; line-height: 1.5;
+        opacity: 0.9; white-space: nowrap;
+      }
+      /* Approval as its own page: when active, the tab switcher is
+         replaced by a back link — the supervisor lands here directly. */
+      .back-to-app {
+        display: inline-flex; align-items: center; gap: 7px;
+        color: #fff; text-decoration: none; font-weight: 700; font-size: 0.92rem;
+        border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 8px 14px;
+        margin-left: auto; white-space: nowrap;
+      }
+      .back-to-app:hover { border-color: var(--wine); color: #fff; }
+      .back-to-app[hidden] { display: none; }
+      body.is-aprob-page .view-switch { display: none; }
+      body.is-aprob-page .today-chip { margin-left: 0; }
+      .separate-link-card {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        background: var(--card); border: 1px solid var(--card-border);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 14px 18px; margin-bottom: 20px;
+      }
+      .separate-link-card p { margin: 0; color: var(--muted); flex: 1 1 260px; }
+      .separate-link-card p b { color: var(--text); }
+      .separate-link-card code {
+        font-size: 0.88rem; background: var(--wine-soft); color: var(--wine);
+        border-radius: 6px; padding: 2px 7px; font-weight: 700; white-space: nowrap;
+      }
+      .open-aprob-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--wine); color: #fff; text-decoration: none;
+        border-radius: 10px; padding: 10px 16px; font-weight: 800; white-space: nowrap;
+      }
+      .open-aprob-btn:hover { background: var(--wine-dark); }
+      @media (prefers-color-scheme: dark) { .open-aprob-btn { color: #141518; } }
+      .aprob-page-head {
+        border: 1.5px solid var(--wine); border-radius: var(--radius);
+        background: var(--wine-soft); padding: 16px 18px; margin-bottom: 20px;
+        display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+      }
+      .aprob-page-head h3 { font-size: 1.05rem; }
+      .aprob-page-head p { margin: 4px 0 0; color: var(--muted); max-width: 760px; }
+      .aprob-page-head code {
+        font-size: 0.88rem; background: var(--card); color: var(--wine);
+        border: 1px solid var(--card-border); border-radius: 6px; padding: 2px 7px; font-weight: 700;
+      }
+      .aprob-page-head .route { margin-left: auto; text-align: right; font-size: 0.88rem; color: var(--muted); }
+      .aprob-page-head .route b { display: block; color: var(--text); margin-bottom: 3px; }
+
+      /* ---------- Barra inferior flotante, como la del diseño ---------- */
+      .bottom-nav {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 14px;
+        width: min(540px, calc(100% - 24px));
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 26px;
+        box-shadow: 0 16px 38px rgba(23, 12, 18, 0.18);
+        display: flex;
+        padding: 8px 10px;
+        z-index: 40;
+      }
+      .bnav-btn {
+        flex: 1;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 0.72rem; font-weight: 700;
+        padding: 7px 4px 5px;
+        border-radius: 18px;
+        min-height: 3.2rem;
+        justify-content: center;
+      }
+      .bnav-btn svg { width: 25px; height: 25px; }
+      .bnav-btn:hover { color: var(--wine); }
+      .bnav-btn[aria-pressed="true"] { color: var(--wine); }
+      body.is-aprob-page .bottom-nav { display: none; }
+
+      /* ---------- User view: request form ---------- */
+      .user-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        align-items: start;
+      }
+      .form-intro { color: var(--muted); margin: 8px 0 18px; }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .field-wide { grid-column: 1 / -1; }
+      .field label { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; }
+      .field label .optional { color: var(--faint); font-weight: 400; }
+      .field input, .field select, .field textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1.5px solid var(--card-border);
+        border-radius: 9px;
+        background: var(--field-bg);
+        color: var(--text);
+        font: inherit;
+        min-height: 2.75rem;
+      }
+      .field input[type="date"] { border-color: var(--wine); background: var(--card); }
+      .field textarea { resize: vertical; }
+      .field input:focus, .field select:focus, .field textarea:focus {
+        border-color: var(--wine);
+        outline: 2px solid var(--wine-soft);
+        outline-offset: 0;
+      }
+      .field input.invalid, .field select.invalid { border-color: var(--red); }
+      .field-error { color: var(--red); font-size: 0.85rem; font-weight: 600; margin: 5px 0 0; }
+      .days-preview { margin: 14px 0 0; font-weight: 600; color: var(--muted); min-height: 1.2em; }
+      .form-error {
+        background: var(--red-soft); color: var(--red);
+        border: 1px solid var(--red);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-weight: 600;
+        margin: 12px 0 0;
+      }
+      .submit-btn {
+        margin-top: 16px;
+        width: 100%;
+        background: var(--wine);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 15px;
+        font-weight: 800;
+        font-size: 1.05rem;
+        min-height: 3.3rem;
+        box-shadow: 0 12px 24px rgba(139, 30, 63, 0.28);
+      }
+      .submit-btn:hover { background: var(--wine-dark); }
+      @media (prefers-color-scheme: dark) {
+        .submit-btn { color: #141518; }
+        .submit-btn:hover { color: #141518; }
+      }
+      .empty-note { color: var(--muted); margin: 12px 0 0; }
+
+      /* ---------- Confirmation + my requests ---------- */
+      .conf-head {
+        display: flex; align-items: center; gap: 10px;
+        margin-top: 14px;
+        font-weight: 700; color: var(--green);
+      }
+      .conf-head .badge { margin-left: auto; }
+      .folio {
+        font-family: "Archivo", sans-serif;
+        font-size: 1.55rem; font-weight: 800;
+        color: var(--wine);
+        margin: 8px 0 2px;
+        letter-spacing: 0.01em;
+      }
+      .conf-list { margin: 10px 0 0; display: grid; }
+      .conf-list > div {
+        display: flex; justify-content: space-between; gap: 14px;
+        border-bottom: 1px solid var(--card-border);
+        padding: 6px 0;
+        font-size: 0.95rem;
+      }
+      .conf-list > div:last-child { border-bottom: none; }
+      .conf-list dt { color: var(--muted); }
+      .conf-list dd { margin: 0; font-weight: 700; text-align: right; }
+      .see-cal-btn {
+        margin-top: 14px;
+        width: 100%;
+        border: 1.5px solid var(--wine);
+        color: var(--wine);
+        background: transparent;
+        border-radius: 10px;
+        padding: 11px;
+        font-weight: 700;
+        min-height: 2.75rem;
+      }
+      .see-cal-btn:hover { background: var(--wine); color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .see-cal-btn:hover { color: #141518; }
+      }
+      .my-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; }
+      .my-list li {
+        display: flex; align-items: center; gap: 12px;
+        border-bottom: 1px solid var(--card-border);
+        padding: 12px 2px;
+      }
+      .my-list li:last-child { border-bottom: none; }
+      .my-list .avatar { width: 34px; height: 34px; font-size: 0.75rem; }
+      .my-list .who { min-width: 0; flex: 1; }
+      .my-list .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
+      .my-list .who small { color: var(--muted); display: block; }
+      .demo-note { font-size: 0.85rem; color: var(--faint); margin: 0 0 14px; }
+
+      /* ---------- Tablet ---------- */
+      @media (max-width: 980px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+        .user-layout { grid-template-columns: minmax(0, 1fr); }
+        .side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+        .day { min-height: 92px; }
+      }
+
+      /* ---------- Phone ---------- */
+      @media (max-width: 640px) {
+        .wrap { padding: 16px 12px 104px; }
+        .topbar-inner { padding: 18px 16px 20px; }
+        .topbar h1 { font-size: 1.28rem; max-width: 230px; }
+        .topbar .today-chip { margin-left: 0; padding: 6px 11px; font-size: 0.82rem; }
+        .summary { gap: 9px; margin-bottom: 14px; }
+        .stat { padding: 12px 10px 13px; gap: 5px; }
+        .stat .icon { width: 30px; height: 30px; }
+        .stat .icon svg { width: 16px; height: 16px; }
+        .stat .num { font-size: 2rem; }
+        .stat .label { font-size: 0.62rem; }
+        .stat .sub { display: none; }
+        .status-pill { font-size: 0.85rem; padding: 7px 14px; }
+        .view-switch { display: none; }
+        .cm-badge { width: 38px; height: 38px; font-size: 0.78rem; }
+        .topbar .mark { width: 38px; height: 38px; }
+        .bottom-nav { bottom: 10px; }
+        .panel { padding: 13px; }
+        .month-nav { margin-left: 0; width: 100%; justify-content: space-between; }
+        .month-nav .month-name { min-width: 0; flex: 1; }
+        .cal .dow { font-size: 0.7rem; padding: 7px 1px; }
+        .day { min-height: 78px; padding: 4px 3px; gap: 2px; }
+        .day .dnum { font-size: 0.8rem; }
+        .chip {
+          font-size: 0.62rem; padding: 2px 4px; border-radius: 4px;
+          white-space: normal; overflow: visible; text-overflow: clip;
+          overflow-wrap: break-word; line-height: 1.3;
+        }
+        .legend { gap: 12px; font-size: 0.8rem; }
+        .person { padding: 9px 10px; }
+        .form-grid { grid-template-columns: 1fr; }
+        .view-switch { width: 100%; border-radius: 14px; }
+        .view-btn { flex: 1 1 30%; padding: 7px 6px; font-size: 0.88rem; white-space: normal; line-height: 1.2; }
+        footer { padding: 4px 14px 24px; }
+      }
+      @media (max-width: 360px) {
+        .summary { grid-template-columns: 1fr 1fr 1fr; }
+        .stat .label { font-size: 0.56rem; }
+        .chip { font-size: 0.55rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>
+        </div>
+        <div>
+          <h1>Solicitud de Vacaciones</h1>
+          <p id="headerSubtitle">EVA | ConMet de México</p>
+        </div>
+        <div class="view-switch" role="group" aria-label="Cambiar entre Calendario de disponibilidad y Usuario. Aprobación es una página aparte.">
+          <button type="button" class="view-btn" id="btnViewCalendario" aria-pressed="true">Calendario</button>
+          <button type="button" class="view-btn" id="btnViewUsuario" aria-pressed="false">Usuario</button>
+          <a class="view-btn" id="btnViewAprobacion" href="#/aprobacion" aria-pressed="false">Aprobación <span class="sep-tag">Página aparte</span></a>
+        </div>
+        <a class="back-to-app" id="backToApp" href="#/calendario" hidden>← Volver a la app</a>
+        <span class="today-chip" id="todayChip"></span>
+        <span class="cm-badge" aria-hidden="true">CM</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ============ Vista del usuario ============ -->
+      <div id="viewUsuario" hidden>
+        <div class="view-heading">
+          <h2>Usuario · Solicitar vacaciones</h2>
+          <p>Captura tu solicitud con tu número de nómina, nombre, departamento y turno (T1 o T2). Primero revisa el Calendario de disponibilidad — es la página principal — para elegir fechas libres.</p>
+        </div>
+        <div class="separate-link-card">
+          <p><b>Aprobación ya es una página aparte.</b> El supervisor entra directo con su propio enlace <code>#/aprobacion</code>, sin pasar por Usuario ni Calendario. Las solicitudes que envíes aquí le aparecen ahí al instante.</p>
+          <a class="open-aprob-btn" href="#/aprobacion">Abrir página de Aprobación →</a>
+        </div>
+        <section class="summary" aria-label="Resumen de tus días de vacaciones">
+          <article class="stat">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            </div>
+            <div class="label">Días disponibles</div>
+            <div class="num" id="uStatDisp">12</div>
+            <div class="sub">Según lo que captures</div>
+          </article>
+          <article class="stat">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 12h9"/><circle cx="18.5" cy="15.5" r="4.5"/><path d="M18.5 13.5v2l1.4 1"/></svg>
+            </div>
+            <div class="label">Días solicitados</div>
+            <div class="num" id="uStatSol">0</div>
+            <div class="sub">Días hábiles pedidos</div>
+          </article>
+          <article class="stat">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            </div>
+            <div class="label">Días restantes</div>
+            <div class="num" id="uStatRest">12</div>
+            <div class="sub">Disponibles − solicitados</div>
+          </article>
+        </section>
+        <div class="status-pill-row">
+          <span class="status-pill" id="userStatusPill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            <span id="userStatusText">Tus solicitudes quedan en estado: Pendiente de aprobación</span>
+          </span>
+        </div>
+        <div class="user-layout">
+          <section class="panel" aria-label="Formulario de solicitud de vacaciones">
+            <h2>Nueva solicitud</h2>
+            <p class="form-intro">Captura tus datos tal como aparecen en tu nómina, incluyendo tu <b>turno T1 o T2</b>. Al enviar, tu solicitud queda como <b>Pendiente</b>: aparece en el Calendario de disponibilidad y en la lista de Aprobación del supervisor. Si alguien de tu mismo departamento y mismo turno ya pidió esos días, el sistema no te dejará enviarla. Tampoco te dejará si ese día y turno ya tienen <b>2 personas</b> (pendientes o aprobadas) de departamentos distintos: es el máximo por día y turno. En ambos casos te sugerirá otras fechas.</p>
+            <form id="reqForm" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="fNomina">Número de nómina</label>
+                  <input id="fNomina" name="nomina" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 10452" />
+                  <p class="field-error" id="errNomina" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="fDisponibles">Días disponibles</label>
+                  <input id="fDisponibles" name="disponibles" type="number" min="1" max="60" step="1" value="12" />
+                  <p class="field-error" id="errDisponibles" hidden></p>
+                </div>
+                <div class="field field-wide">
+                  <label for="fNombre">Nombre completo</label>
+                  <input id="fNombre" name="nombre" type="text" autocomplete="name" placeholder="Ej. María García López" />
+                  <p class="field-error" id="errNombre" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="fDepto">Departamento</label>
+                  <select id="fDepto" name="departamento">
+                    <option value="">Selecciona tu departamento</option>
+                    <option value="SMED">SMED</option>
+                    <option value="RESINAS">RESINAS</option>
+                    <option value="PROCESOS">PROCESOS</option>
+                  </select>
+                  <p class="field-error" id="errDepto" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="fTurno">Turno</label>
+                  <select id="fTurno" name="turno">
+                    <option value="">Selecciona tu turno</option>
+                    <option value="T1">T1</option>
+                    <option value="T2">T2</option>
+                  </select>
+                  <p class="field-error" id="errTurno" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="fInicio">Fecha de inicio</label>
+                  <input id="fInicio" name="inicio" type="date" />
+                  <p class="field-error" id="errInicio" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="fFin">Fecha de fin</label>
+                  <input id="fFin" name="fin" type="date" />
+                  <p class="field-error" id="errFin" hidden></p>
+                </div>
+                <div class="field field-wide">
+                  <label for="fObs">Observaciones <span class="optional">(opcional)</span></label>
+                  <textarea id="fObs" name="observaciones" rows="3" placeholder="Algo que tu supervisor deba saber…"></textarea>
+                </div>
+              </div>
+              <p class="days-preview" id="daysPreview" aria-live="polite"></p>
+              <p class="form-error" id="formError" hidden></p>
+              <button type="submit" class="submit-btn">Enviar solicitud</button>
+            </form>
+          </section>
+
+          <div class="side">
+            <section class="panel" aria-label="Confirmación de la solicitud">
+              <h2>Confirmación</h2>
+              <div id="confirmation">
+                <p class="empty-note">Cuando envíes tu solicitud, aquí verás tu folio y el resumen de días.</p>
+              </div>
+            </section>
+
+            <section class="panel" aria-label="Mis solicitudes de esta sesión">
+              <h2>Solicitudes recientes</h2>
+              <p class="empty-note" id="myEmpty">Todavía no tienes solicitudes en esta sesión.</p>
+              <ul class="my-list" id="myList"></ul>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Vista: Calendario de disponibilidad (página principal) ============ -->
+      <div id="viewCalendario">
+      <div class="view-heading">
+        <h2>Calendario de disponibilidad · Página principal</h2>
+        <p>Esta es la primera pantalla que ves al entrar. Revisa aquí quién estará de vacaciones, qué días ya están ocupados por departamento y turno, y en base a eso manda tu solicitud desde la interfaz de Usuario. Esta vista es solo de consulta: la autorización se hace en la página aparte de Aprobación.</p>
+      </div>
+      <div class="separate-link-card">
+        <p><b>¿Eres supervisor?</b> La autorización ya no está en esta página: está en su propia página con enlace directo.</p>
+        <a class="open-aprob-btn" href="#/aprobacion">Ir a la página de Aprobación →</a>
+      </div>
+      <!-- Summary -->
+      <section class="summary" aria-label="Resumen de vacaciones">
+        <article class="stat aprobadas">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+          </div>
+          <div>
+            <div class="label">Aprobadas</div>
+            <div class="num" id="countAprobadas">–</div>
+            <div class="sub">Solicitudes autorizadas</div>
+          </div>
+        </article>
+        <article class="stat solicitadas">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          </div>
+          <div>
+            <div class="label">Solicitadas</div>
+            <div class="num" id="countSolicitadas">–</div>
+            <div class="sub">Pendientes de revisión</div>
+          </div>
+        </article>
+        <article class="stat curso">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M18.6 15.4c1.5.9 2.5 2.4 2.9 4.6"/></svg>
+          </div>
+          <div>
+            <div class="label">En curso</div>
+            <div class="num" id="countCurso">–</div>
+            <div class="sub">Personal de vacaciones hoy</div>
+          </div>
+        </article>
+      </section>
+      <p class="demo-note">Calendario precargado con datos de ejemplo para la prueba de laboratorio. Las solicitudes enviadas desde la vista de Usuario se agregan al momento.</p>
+
+      <div class="layout">
+        <!-- Calendar -->
+        <section class="panel" aria-label="Calendario de vacaciones">
+          <div class="cal-head">
+            <div class="filters" role="group" aria-label="Filtrar por departamento">
+              <button class="pill" data-dept="Todos" aria-pressed="true">Todos</button>
+              <button class="pill" data-dept="SMED" aria-pressed="false">SMED</button>
+              <button class="pill" data-dept="RESINAS" aria-pressed="false">RESINAS</button>
+              <button class="pill" data-dept="PROCESOS" aria-pressed="false">PROCESOS</button>
+            </div>
+            <div class="month-nav">
+              <button class="nav-btn" id="prevMonth" aria-label="Mes anterior">‹</button>
+              <span class="month-name" id="monthName"></span>
+              <button class="nav-btn" id="nextMonth" aria-label="Mes siguiente">›</button>
+              <button class="hoy-btn" id="goToday">Hoy</button>
+            </div>
+          </div>
+
+          <div class="cal" id="calendar" role="grid" aria-label="Calendario mensual"></div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
+            <span style="font-weight:700; font-size:0.9rem;">Turno:</span>
+            <button class="pill turno-pill" data-turno="Todos" aria-pressed="true">Todos</button>
+            <button class="pill turno-pill" data-turno="T1" aria-pressed="false">T1</button>
+            <button class="pill turno-pill" data-turno="T2" aria-pressed="false">T2</button>
+          </div>
+          <div class="legend" aria-label="Leyenda">
+            <span><i class="dot curso"></i> En curso</span>
+            <span><i class="dot aprobada"></i> Aprobada</span>
+            <span><i class="dot pendiente"></i> Solicitud pendiente</span>
+            <span><i class="dot rechazada"></i> Rechazada</span>
+            <span><i class="dot cancelada"></i> Cancelada</span>
+          </div>
+          <p class="hint">Toca un día para ver quién está de vacaciones en esa fecha. Esta vista es de consulta; la autorización se hace en la interfaz de Aprobación.</p>
+
+          <!-- Day detail -->
+          <div class="detail" id="detail" aria-live="polite"></div>
+        </section>
+
+        <!-- Side column -->
+        <div class="side">
+          <section class="panel" aria-label="Próximas vacaciones">
+            <h2>Próximas vacaciones</h2>
+            <ul class="upcoming" id="upcoming"></ul>
+          </section>
+
+          <section class="panel" aria-label="Reglas de vacaciones">
+            <h2>Reglas para solicitar</h2>
+            <div class="rules-box" style="margin-top:12px;">
+              <ul>
+                <li><b>Mismo departamento + mismo turno:</b> no se pueden pedir los mismos días si ya hay una solicitud pendiente o aprobada.</li>
+                <li><b>Mismo departamento, turno distinto:</b> sí se puede (ej. Procesos T1 y Procesos T2 los mismos días).</li>
+                <li><b>Cupo máximo al enviar y al autorizar:</b> máximo <b>2 personas</b> los mismos días y el mismo turno, y deben ser de <b>departamentos distintos</b> (ej. Procesos + Resinas). Si ya hay 2 pendientes o aprobadas en ese turno, la tercera solicitud no se puede enviar, aunque sea de otro departamento.</li>
+                <li><b>Si se cancela</b> una vacación aprobada, esos días se liberan y otra persona los puede solicitar.</li>
+              </ul>
+            </div>
+            <div class="note ok" style="margin-top:12px;">
+              <h3>💡 Recomendación</h3>
+              <p>Pide con al menos <b>15 días de anticipación</b> y revisa primero este calendario. Si tus fechas están ocupadas en tu departamento y turno, el formulario te sugerirá automáticamente el siguiente periodo libre. Evita pedir en bloque los lunes y viernes de quincena: son los días que más se saturan.</p>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="Cobertura">
+            <h2>Cobertura</h2>
+            <div style="display:grid; gap:12px; margin-top:14px;">
+              <div class="note ok">
+                <h3>Regla de cobertura</h3>
+                <p>Mínimo 1 persona disponible por departamento y turno.</p>
+              </div>
+              <div class="note warn" id="coverageNote" hidden>
+                <h3>Revisar cobertura</h3>
+                <p id="coverageText"></p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      </div>
+
+      <!-- ============ Vista: Aprobación (supervisor) ============ -->
+      <div id="viewAprobacion" hidden>
+        <div class="aprob-page-head">
+          <div>
+            <h3>Página independiente · Solo para el supervisor</h3>
+            <p>Esta es una página aparte dentro de la misma app: tiene su propio enlace y su propia entrada. No necesitas pasar por Usuario ni por el Calendario para llegar aquí, y lo que apruebes o rechaces se refleja al instante en las otras dos interfaces porque comparten los mismos datos de la sesión.</p>
+          </div>
+          <div class="route"><b>Enlace directo de esta página</b><code>#/aprobacion</code></div>
+        </div>
+        <div class="view-heading">
+          <h2>Aprobación · Supervisor</h2>
+          <p>Revisa las solicitudes pendientes y autoriza o rechaza cada una. El resultado se refleja al instante en el Calendario de disponibilidad y en “Mis solicitudes” del usuario.</p>
+        </div>
+
+        <section class="summary" aria-label="Resumen de aprobación">
+          <article class="stat solicitadas">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            </div>
+            <div>
+              <div class="label">Pendientes</div>
+              <div class="num" id="countAprobPend">–</div>
+              <div class="sub">Por aprobar o rechazar</div>
+            </div>
+          </article>
+          <article class="stat aprobadas">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </div>
+            <div>
+              <div class="label">Aprobadas</div>
+              <div class="num" id="countAprobOk">–</div>
+              <div class="sub">Autorizadas</div>
+            </div>
+          </article>
+          <article class="stat curso">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M18.6 15.4c1.5.9 2.5 2.4 2.9 4.6"/></svg>
+            </div>
+            <div>
+              <div class="label">En curso</div>
+              <div class="num" id="countAprobCurso">–</div>
+              <div class="sub">De vacaciones hoy</div>
+            </div>
+          </article>
+        </section>
+
+        <p class="aprob-error" id="aprobError" hidden></p>
+        <section class="panel" aria-label="Solicitudes pendientes de aprobación" style="margin-bottom:20px;">
+          <h2>Solicitudes pendientes de aprobación</h2>
+          <p style="color:var(--muted); margin:8px 0 0;">Al aprobar, el chip en el calendario pasa a verde (o vino si está en curso). Solo caben <b>máximo 2 personas los mismos días y el mismo turno</b>, de departamentos distintos: ese cupo ya se revisa al enviar la solicitud (pendientes + aprobadas cuentan) y se vuelve a revisar al aprobar — si ya hay 2 aprobadas en ese turno, el sistema bloqueará la aprobación. Al rechazar o cancelar, se libera el cupo para que otra persona pueda solicitar esos días.</p>
+          <p class="pending-empty" id="pendingEmpty" hidden>No hay solicitudes pendientes por aprobar.</p>
+          <ul class="pending-list" id="pendingList"></ul>
+        </section>
+
+        <section class="panel" aria-label="Solicitudes resueltas">
+          <h2>Solicitudes resueltas</h2>
+          <p style="color:var(--muted); margin:8px 0 0;">Vacaciones ya autorizadas, rechazadas y canceladas, en orden de fecha. En las <b>aprobadas</b> tienes el botón <b>Cancelar</b>: al cancelar, la vacación deja de bloquear el calendario y otra persona puede pedir esos mismos días.</p>
+          <p class="pending-empty" id="resolvedEmpty" hidden>Todavía no hay solicitudes resueltas para mostrar.</p>
+          <ul class="pending-list" id="resolvedList"></ul>
+        </section>
+      </div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegación principal de la app">
+      <a class="bnav-btn" id="bnavCalendario" href="#/calendario" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
+        <span>Calendario</span>
+      </a>
+      <a class="bnav-btn" id="bnavAprobacion" href="#/aprobacion" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>Aprobación</span>
+      </a>
+      <a class="bnav-btn" id="bnavUsuario" href="#/usuario" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-3.6 3.9-5.5 7.5-5.5s6.5 1.9 7.5 5.5"/></svg>
+        <span>Usuario</span>
+      </a>
+    </nav>
+
+    <footer>Vacaciones EVA · Página principal: Calendario de disponibilidad · Usuario para solicitar (con turno T1/T2) · Aprobación (supervisor) en su página aparte con enlace directo <b>#/aprobacion</b>, dentro de la misma app y con los mismos datos de la sesión. Prueba de laboratorio — las vacaciones precargadas son datos de ejemplo; las solicitudes reales son las que cada usuario captura en esta sesión.</footer>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var DAY = 24 * 60 * 60 * 1000;
+        function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+        var today = startOfDay(new Date());
+        function offset(days) { return new Date(today.getTime() + days * DAY); }
+
+        /* Vacation records: day offsets relative to today keep the
+           calendar populated whenever the page is opened. */
+        var RAW = [
+          // Aprobadas
+          { name: "Jorge Ramírez",        dept: "PROCESOS", from: -3,  to: 1,  status: "aprobada" },
+          { name: "Laura Méndez",         dept: "SMED",     from: -1,  to: 3,  status: "aprobada" },
+          { name: "Pedro Sánchez",        dept: "RESINAS",  from: 0,   to: 4,  status: "aprobada" },
+          { name: "María García",         dept: "SMED",     from: 5,   to: 8,  status: "aprobada" },
+          { name: "Carlos López",         dept: "RESINAS",  from: 9,   to: 11, status: "aprobada" },
+          { name: "Ana Torres",           dept: "PROCESOS", from: 13,  to: 14, status: "aprobada" },
+          { name: "Luis Fernando Herrera", dept: "SMED",    from: 16,  to: 20, status: "aprobada" },
+          { name: "Sofía Martínez",       dept: "RESINAS",  from: 22,  to: 23, status: "aprobada" },
+          { name: "Diego Fuentes",        dept: "PROCESOS", from: 25,  to: 27, status: "aprobada" },
+          { name: "Carmen Ruiz",          dept: "SMED",     from: -12, to: -9, status: "aprobada" },
+          { name: "Roberto Díaz",         dept: "RESINAS",  from: -20, to: -16, status: "aprobada" },
+          { name: "Elena Castro",         dept: "PROCESOS", from: 30,  to: 34, status: "aprobada" },
+          // Solicitadas (pendientes)
+          { name: "Valeria Ortiz",        dept: "RESINAS",  from: 6,   to: 7,  status: "pendiente" },
+          { name: "Andrés Vega",          dept: "PROCESOS", from: 10,  to: 12, status: "pendiente" },
+          { name: "Fernanda Ríos",        dept: "SMED",     from: 15,  to: 17, status: "pendiente" },
+          { name: "Miguel Ángel Torres",  dept: "RESINAS",  from: 18,  to: 19, status: "pendiente" },
+          { name: "Patricia León",        dept: "PROCESOS", from: 21,  to: 22, status: "pendiente" },
+          { name: "Hugo Salazar",         dept: "SMED",     from: 24,  to: 26, status: "pendiente" },
+          { name: "Daniela Paredes",      dept: "RESINAS",  from: 28,  to: 30, status: "pendiente" },
+          { name: "Óscar Núñez",          dept: "PROCESOS", from: 32,  to: 35, status: "pendiente" }
+        ];
+
+        var entryIdCounter = 0;
+        var entries = RAW.map(function (r) {
+          entryIdCounter += 1;
+          return {
+            id: entryIdCounter,
+            name: r.name, dept: r.dept,
+            turno: r.turno || (entryIdCounter % 2 === 1 ? "T1" : "T2"),
+            start: offset(r.from), end: offset(r.to),
+            status: r.status,
+            folio: null, nomina: null
+          };
+        });
+
+        /* Requests submitted from the user view during this session.
+           In-memory only: nothing is persisted anywhere. */
+        var myRequests = [];
+        var folioCounter = 0;
+
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+        /* Department is rendered into HTML and into a class name, so it
+           is whitelisted: anything that is not one of the three real
+           departments renders as a fixed slug and label. */
+        var DEPTS = ["SMED", "RESINAS", "PROCESOS"];
+        function safeDept(dept) { return DEPTS.indexOf(dept) !== -1 ? dept : "SMED"; }
+        function deptSlug(dept) { return safeDept(dept).toLowerCase(); }
+        function deptLabel(dept) { return esc(safeDept(dept)); }
+        var TURNOS = ["T1", "T2"];
+        function safeTurno(t) { return TURNOS.indexOf(t) !== -1 ? t : "T1"; }
+        function turnoLabel(e) { return "Turno " + safeTurno(e.turno); }
+        function overlaps(aStart, aEnd, bStart, bEnd) { return aStart <= bEnd && bStart <= aEnd; }
+        /* Regla 2: mismo departamento + mismo turno + días traslapados
+           con una solicitud pendiente o aprobada bloquea la nueva.
+           Turno distinto en el mismo departamento SÍ se permite.
+           Rechazadas y canceladas nunca bloquean. */
+        function findDeptTurnoConflict(start, end, dept, turno, excludeId) {
+          for (var i = 0; i < entries.length; i++) {
+            var e = entries[i];
+            if (excludeId && e.id === excludeId) continue;
+            if (e.status !== "pendiente" && e.status !== "aprobada") continue;
+            if (e.dept === dept && safeTurno(e.turno) === turno && overlaps(start, end, e.start, e.end)) return e;
+          }
+          return null;
+        }
+        /* Regla 3 (también al enviar): máximo 2 personas por día y turno,
+           de departamentos distintos. Cuenta tanto pendientes como
+           aprobadas: si ya hay 2 en ese turno para un día, una tercera
+           solicitud —aunque sea de otro departamento— no se puede enviar.
+           Rechazadas y canceladas no cuentan y liberan el cupo. */
+        function findCapacityConflict(start, end, turno, excludeId) {
+          for (var t = start.getTime(); t <= end.getTime(); t += DAY) {
+            var d = new Date(t);
+            var active = entries.filter(function (e) {
+              if (excludeId && e.id === excludeId) return false;
+              if (e.status !== "pendiente" && e.status !== "aprobada") return false;
+              return safeTurno(e.turno) === turno && covers(e, d);
+            });
+            if (active.length >= 2) return { date: d, list: active };
+          }
+          return null;
+        }
+        function suggestAlternative(start, end, dept, turno) {
+          var len = end.getTime() - start.getTime();
+          for (var shift = 1; shift <= 45; shift++) {
+            var ns = new Date(start.getTime() + shift * DAY);
+            var ne = new Date(ns.getTime() + len);
+            if (!findDeptTurnoConflict(ns, ne, dept, turno, null) && !findCapacityConflict(ns, ne, turno, null)) return { start: ns, end: ne };
+          }
+          return null;
+        }
+        /* Regla 3: al autorizar, máximo 2 aprobadas por día y turno,
+           de departamentos distintos. */
+        function approvalBlockReason(entry) {
+          for (var t = entry.start.getTime(); t <= entry.end.getTime(); t += DAY) {
+            var d = new Date(t);
+            var approvedSameTurno = entries.filter(function (e) {
+              return e.id !== entry.id && e.status === "aprobada" && safeTurno(e.turno) === safeTurno(entry.turno) && covers(e, d);
+            });
+            var sameDept = approvedSameTurno.filter(function (e) { return e.dept === entry.dept; });
+            if (sameDept.length) return "Ya hay una vacación aprobada de " + entry.dept + " en " + safeTurno(entry.turno) + " el " + fmtShort.format(d) + " (" + sameDept[0].name + "). No se puede autorizar otra del mismo departamento y turno en los mismos días.";
+            if (approvedSameTurno.length >= 2) return "El " + fmtShort.format(d) + " ya hay 2 personas aprobadas en " + safeTurno(entry.turno) + " (" + approvedSameTurno.map(function (e) { return e.name + " · " + e.dept; }).join(", ") + "). Es el máximo permitido por día y turno.";
+          }
+          return null;
+        }
+
+        /* "En curso" is judged against today only: a vacation counts as
+           in progress when its range includes the current day. */
+        function displayStatus(e) {
+          if (e.status === "aprobada" && e.start <= today && today <= e.end) return "curso";
+          return e.status;
+        }
+        function statusLabel(s) {
+          return s === "curso" ? "En curso" : s === "aprobada" ? "Aprobada" : s === "rechazada" ? "Rechazada" : s === "cancelada" ? "Cancelada" : "Pendiente";
+        }
+        function actionButtons(e) {
+          if (e.status === "pendiente") {
+            return '<span class="sup-actions">'
+              + '<button type="button" class="btn-approve" data-action="approve" data-eid="' + e.id + '">Aprobar</button>'
+              + '<button type="button" class="btn-reject" data-action="reject" data-eid="' + e.id + '">Rechazar</button>'
+              + '<button type="button" class="btn-cancel" data-action="cancel" data-eid="' + e.id + '">Cancelar</button>'
+              + "</span>";
+          }
+          if (e.status === "aprobada") {
+            return '<span class="sup-actions">'
+              + '<button type="button" class="btn-cancel" data-action="cancel" data-eid="' + e.id + '">Cancelar vacación</button>'
+              + "</span>";
+          }
+          return "";
+        }
+        function actionButtonsCompact(e) {
+          if (e.status !== "pendiente") return "";
+          return '<span class="upcoming-actions">'
+            + '<button type="button" class="btn-approve" data-action="approve" data-eid="' + e.id + '">Aprobar</button>'
+            + '<button type="button" class="btn-reject" data-action="reject" data-eid="' + e.id + '">Rechazar</button>'
+            + '<button type="button" class="btn-cancel" data-action="cancel" data-eid="' + e.id + '">Cancelar</button>'
+            + "</span>";
+        }
+        function covers(e, date) { return e.start <= date && date <= e.end; }
+        function initials(name) {
+          var parts = name.split(" ");
+          return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "")).toUpperCase();
+        }
+        function shortName(name) {
+          var parts = name.split(" ");
+          if (parts.length < 2) return name;
+          return parts[0] + " " + parts[parts.length - 1].charAt(0) + ".";
+        }
+        function firstName(name) { return name.split(" ")[0]; }
+
+        var fmtLong = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        var fmtMonth = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" });
+        var fmtShort = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" });
+        function rangeText(e) {
+          return fmtShort.format(e.start) + " – " + fmtShort.format(e.end);
+        }
+
+        /* ---------- Header + summary ---------- */
+        document.getElementById("todayChip").textContent = fmtLong.format(today);
+
+        /* Counts are always derived from the shared entries list, so a
+           request submitted in the user view updates the supervisor
+           summary the moment it is added. */
+        function renderSummary() {
+          document.getElementById("countAprobadas").textContent =
+            entries.filter(function (e) { return e.status === "aprobada"; }).length;
+          document.getElementById("countSolicitadas").textContent =
+            entries.filter(function (e) { return e.status === "pendiente"; }).length;
+          document.getElementById("countCurso").textContent =
+            entries.filter(function (e) { return displayStatus(e) === "curso"; }).length;
+        }
+
+        /* ---------- Calendar state ---------- */
+        var view = new Date(today.getFullYear(), today.getMonth(), 1);
+        var selected = today;
+        var filterDept = "Todos";
+        var filterTurno = "Todos";
+
+        var calEl = document.getElementById("calendar");
+        var monthNameEl = document.getElementById("monthName");
+        var detailEl = document.getElementById("detail");
+        var DOW = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+        var DOW_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+        function visibleEntries(date) {
+          return entries.filter(function (e) {
+            return covers(e, date) && (filterDept === "Todos" || e.dept === filterDept) && (filterTurno === "Todos" || safeTurno(e.turno) === filterTurno);
+          });
+        }
+
+        /* The month grid is built with DOM nodes and textContent only —
+           never innerHTML — so a name captured in the Usuario form is
+           always rendered as plain text in the calendar chips, never
+           as markup, in any view (Calendario or Aprobación). */
+        function renderCalendar() {
+          monthNameEl.textContent = fmtMonth.format(view);
+          var year = view.getFullYear(), month = view.getMonth();
+          var first = new Date(year, month, 1);
+          var lead = (first.getDay() + 6) % 7; // Monday first
+          var startDate = new Date(year, month, 1 - lead);
+          calEl.textContent = "";
+          for (var i = 0; i < 7; i++) {
+            var dowEl = document.createElement("div");
+            dowEl.className = "dow";
+            dowEl.setAttribute("role", "columnheader");
+            var dowFull = document.createElement("span");
+            dowFull.className = "dow-full";
+            dowFull.hidden = true;
+            dowFull.textContent = DOW[i];
+            dowEl.appendChild(dowFull);
+            dowEl.appendChild(document.createTextNode(DOW_SHORT[i]));
+            calEl.appendChild(dowEl);
+          }
+          for (var c = 0; c < 42; c++) {
+            var date = startOfDay(new Date(startDate.getTime() + c * DAY));
+            var inMonth = date.getMonth() === month;
+            var list = visibleEntries(date);
+            var dayBtn = document.createElement("button");
+            dayBtn.type = "button";
+            dayBtn.className = "day" + (inMonth ? "" : " other")
+              + (date.getTime() === today.getTime() ? " today" : "")
+              + (date.getTime() === selected.getTime() ? " selected" : "");
+            dayBtn.setAttribute("data-date", String(date.getTime()));
+            dayBtn.setAttribute("aria-label", fmtLong.format(date));
+            var dnum = document.createElement("span");
+            dnum.className = "dnum";
+            dnum.textContent = String(date.getDate());
+            dayBtn.appendChild(dnum);
+            var shown = list.slice(0, 3);
+            for (var j = 0; j < shown.length; j++) {
+              var chip = document.createElement("span");
+              chip.className = "chip " + displayStatus(shown[j]);
+              var nFull = document.createElement("span");
+              nFull.className = "n-full";
+              nFull.textContent = shortName(shown[j].name);
+              var nFirst = document.createElement("span");
+              nFirst.className = "n-first";
+              nFirst.textContent = firstName(shown[j].name);
+              chip.appendChild(nFull);
+              chip.appendChild(nFirst);
+              dayBtn.appendChild(chip);
+            }
+            if (list.length > 3) {
+              var more = document.createElement("span");
+              more.className = "chip more";
+              more.textContent = "+" + (list.length - 3) + " más";
+              dayBtn.appendChild(more);
+            }
+            calEl.appendChild(dayBtn);
+            // Stop after the last week that contains a day of the month
+            if (c >= 34 && new Date(startDate.getTime() + (c + 1) * DAY).getMonth() !== month && date.getDay() === 0) break;
+          }
+        }
+
+        function renderDetail() {
+          var list = visibleEntries(selected);
+          var html = "<h3>" + fmtLong.format(selected) + "</h3>";
+          if (!list.length) {
+            html += '<p class="empty">Nadie está de vacaciones este día' + (filterDept !== "Todos" ? " en " + esc(filterDept) : "") + ".</p>";
+          } else {
+            html += "<ul>";
+            list.forEach(function (e) {
+              var st = displayStatus(e);
+              html += '<li class="person">'
+                + '<span class="avatar ' + deptSlug(e.dept) + '">' + esc(initials(e.name)) + "</span>"
+                + '<span class="who"><b>' + esc(e.name) + '</b><small>' + deptLabel(e.dept) + " · " + turnoLabel(e) + " · " + rangeText(e)
+                + (e.folio ? " · Folio " + esc(e.folio) : "") + (e.nomina ? " · Nómina " + esc(e.nomina) : "")
+                + "</small></span>"
+                + '<span class="badge ' + st + '">' + statusLabel(st) + "</span>"
+                + "</li>";
+            });
+            html += "</ul>";
+            var out = list.filter(function (e) { return e.status === "aprobada"; }).length;
+            if (out >= 3) {
+              html += '<div class="coverage">' + out + " personas fuera este día. Revisa la cobertura por departamento antes de aprobar más solicitudes.</div>";
+            }
+          }
+          detailEl.innerHTML = html;
+        }
+
+        function renderUpcoming() {
+          /* Requests submitted in this session are pinned first so a new
+             solicitud is always visible in the supervisor list. */
+          var mine = myRequests.filter(function (e) { return e.end >= today; });
+          var others = entries
+            .filter(function (e) { return e.end >= today && myRequests.indexOf(e) === -1; })
+            .sort(function (a, b) { return a.start - b.start; });
+          var upcoming = mine.concat(others).slice(0, 8);
+          var html = "";
+          upcoming.forEach(function (e) {
+            var st = displayStatus(e);
+            html += '<li style="flex-wrap:wrap;">'
+              + '<span class="avatar ' + deptSlug(e.dept) + '">' + esc(initials(e.name)) + "</span>"
+              + '<span class="who"><b>' + esc(e.name) + "</b><small>" + deptLabel(e.dept) + " · " + turnoLabel(e) + (e.folio ? " · " + esc(e.folio) : "") + "</small></span>"
+              + '<span class="when">' + rangeText(e) + '<br><span class="badge ' + st + '" style="margin-left:0;">' + statusLabel(st) + "</span></span>"
+              + "</li>";
+          });
+          document.getElementById("upcoming").innerHTML = html;
+        }
+
+        function renderPendingList() {
+          var pending = entries
+            .filter(function (e) { return e.status === "pendiente"; })
+            .sort(function (a, b) { return a.start - b.start; });
+          var emptyEl = document.getElementById("pendingEmpty");
+          var listEl = document.getElementById("pendingList");
+          if (!listEl) return;
+          emptyEl.hidden = pending.length > 0;
+          var html = "";
+          pending.forEach(function (e) {
+            html += '<li class="person">'
+              + '<span class="avatar ' + deptSlug(e.dept) + '">' + esc(initials(e.name)) + "</span>"
+              + '<span class="who"><b>' + esc(e.name) + '</b><small>' + deptLabel(e.dept) + " · " + turnoLabel(e) + " · " + rangeText(e)
+              + (e.folio ? " · Folio " + esc(e.folio) : "") + (e.nomina ? " · Nómina " + esc(e.nomina) : "")
+              + (e.diasHabiles ? " · " + e.diasHabiles + (e.diasHabiles === 1 ? " día hábil" : " días hábiles") : "")
+              + "</small></span>"
+              + '<span class="badge pendiente">Pendiente</span>'
+              + actionButtons(e)
+              + "</li>";
+          });
+          listEl.innerHTML = html;
+        }
+
+        function renderAprobSummary() {
+          var elP = document.getElementById("countAprobPend");
+          var elOk = document.getElementById("countAprobOk");
+          var elCu = document.getElementById("countAprobCurso");
+          if (elP) elP.textContent = entries.filter(function (e) { return e.status === "pendiente"; }).length;
+          if (elOk) elOk.textContent = entries.filter(function (e) { return e.status === "aprobada"; }).length;
+          if (elCu) elCu.textContent = entries.filter(function (e) { return displayStatus(e) === "curso"; }).length;
+        }
+
+        function renderResolvedList() {
+          var listEl = document.getElementById("resolvedList");
+          var emptyEl = document.getElementById("resolvedEmpty");
+          if (!listEl || !emptyEl) return;
+          var resolved = entries
+            .filter(function (e) { return e.status === "aprobada" || e.status === "rechazada" || e.status === "cancelada"; })
+            .sort(function (a, b) { return a.start - b.start; })
+            .slice(0, 12);
+          emptyEl.hidden = resolved.length > 0;
+          var html = "";
+          resolved.forEach(function (e) {
+            var st = displayStatus(e);
+            html += '<li class="person">'
+              + '<span class="avatar ' + deptSlug(e.dept) + '">' + esc(initials(e.name)) + "</span>"
+              + '<span class="who"><b>' + esc(e.name) + '</b><small>' + deptLabel(e.dept) + " · " + turnoLabel(e) + " · " + rangeText(e)
+              + (e.folio ? " · Folio " + esc(e.folio) : "") + (e.nomina ? " · Nómina " + esc(e.nomina) : "")
+              + "</small></span>"
+              + '<span class="badge ' + st + '">' + statusLabel(st) + "</span>"
+              + actionButtons(e)
+              + "</li>";
+          });
+          listEl.innerHTML = html;
+        }
+
+        function refreshSupervisor() {
+          renderSummary();
+          renderAprobSummary();
+          renderAll();
+          renderUpcoming();
+          renderCoverage();
+          renderPendingList();
+          renderResolvedList();
+        }
+        function refreshAllViews() { refreshSupervisor(); }
+
+        function showAprobError(msg) {
+          var el = document.getElementById("aprobError");
+          if (!el) return;
+          if (msg) { el.textContent = msg; el.hidden = false; }
+          else { el.textContent = ""; el.hidden = true; }
+        }
+        function setEntryStatus(id, newStatus) {
+          var entry = null;
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].id === id) { entry = entries[i]; break; }
+          }
+          if (!entry) return;
+          var allowed = (entry.status === "pendiente" && (newStatus === "aprobada" || newStatus === "rechazada" || newStatus === "cancelada"))
+            || (entry.status === "aprobada" && newStatus === "cancelada");
+          if (!allowed) return;
+          if (newStatus === "aprobada") {
+            var reason = approvalBlockReason(entry);
+            if (reason) { showAprobError("No se pudo aprobar a " + entry.name + ": " + reason); window.scrollTo(0, 0); return; }
+          }
+          showAprobError("");
+          entry.status = newStatus;
+          refreshSupervisor();
+          renderMyRequests();
+          // Keep the confirmation panel in sync if it shows this folio
+          var confBadge = document.querySelector("[data-conf-folio=\"" + entry.folio + "\"]");
+          if (confBadge) {
+            var st = displayStatus(entry);
+            confBadge.className = "badge " + st;
+            confBadge.textContent = statusLabel(st);
+          }
+          var confHead = document.getElementById("confHeadText");
+          if (confHead && confHead.getAttribute("data-folio") === entry.folio) {
+            confHead.textContent = newStatus === "aprobada" ? "Solicitud aprobada" : newStatus === "cancelada" ? "Solicitud cancelada — días liberados" : "Solicitud rechazada";
+            confHead.style.color = newStatus === "aprobada" ? "var(--green)" : "var(--red)";
+          }
+        }
+
+        document.addEventListener("click", function (ev) {
+          var btn = ev.target.closest ? ev.target.closest("[data-action]") : null;
+          if (!btn) return;
+          var action = btn.getAttribute("data-action");
+          var id = parseInt(btn.getAttribute("data-eid"), 10);
+          if (action === "approve") setEntryStatus(id, "aprobada");
+          else if (action === "reject") setEntryStatus(id, "rechazada");
+          else if (action === "cancel") setEntryStatus(id, "cancelada");
+        });
+
+        function renderCoverage() {
+          // Warn if any department would be left with everyone out on the same day.
+          var depts = ["SMED", "RESINAS", "PROCESOS"];
+          var worst = null;
+          for (var d = 0; d < 45 && !worst; d++) {
+            var date = offset(d);
+            for (var k = 0; k < depts.length; k++) {
+              var outCount = entries.filter(function (e) {
+                return e.dept === depts[k] && covers(e, date) && e.status === "aprobada";
+              }).length;
+              if (outCount >= 2) { worst = { dept: depts[k], date: date, n: outCount }; break; }
+            }
+          }
+          var note = document.getElementById("coverageNote");
+          if (worst) {
+            document.getElementById("coverageText").textContent =
+              "El " + fmtShort.format(worst.date) + " habrá " + worst.n + " personas de " + worst.dept +
+              " de vacaciones el mismo día. Verifica que quede personal disponible.";
+            note.hidden = false;
+          } else {
+            note.hidden = true;
+          }
+        }
+
+        function renderAll() { renderCalendar(); renderDetail(); }
+
+        /* ---------- Events ---------- */
+        calEl.addEventListener("click", function (ev) {
+          var btn = ev.target.closest(".day");
+          if (!btn) return;
+          selected = startOfDay(new Date(parseInt(btn.getAttribute("data-date"), 10)));
+          if (selected.getMonth() !== view.getMonth() || selected.getFullYear() !== view.getFullYear()) {
+            view = new Date(selected.getFullYear(), selected.getMonth(), 1);
+          }
+          renderAll();
+        });
+
+        document.getElementById("prevMonth").addEventListener("click", function () {
+          view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+          renderCalendar();
+        });
+        document.getElementById("nextMonth").addEventListener("click", function () {
+          view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+          renderCalendar();
+        });
+        document.getElementById("goToday").addEventListener("click", function () {
+          view = new Date(today.getFullYear(), today.getMonth(), 1);
+          selected = today;
+          renderAll();
+        });
+
+        var pills = document.querySelectorAll(".pill[data-dept]");
+        pills.forEach(function (pill) {
+          pill.addEventListener("click", function () {
+            pills.forEach(function (p) { p.setAttribute("aria-pressed", "false"); });
+            pill.setAttribute("aria-pressed", "true");
+            filterDept = pill.getAttribute("data-dept");
+            renderAll();
+          });
+        });
+        var turnoPills = document.querySelectorAll(".turno-pill");
+        turnoPills.forEach(function (pill) {
+          pill.addEventListener("click", function () {
+            turnoPills.forEach(function (p) { p.setAttribute("aria-pressed", "false"); });
+            pill.setAttribute("aria-pressed", "true");
+            filterTurno = pill.getAttribute("data-turno");
+            renderAll();
+          });
+        });
+
+        /* ---------- Routing: Aprobación is its own page ----------
+           Usuario and Calendario live in the main app (#/usuario,
+           #/calendario). Aprobación is a separate page inside the same
+           app at #/aprobacion: opening that link lands the supervisor
+           directly on the approval page, with no tab switcher — only a
+           back link to the main app. All three share the same in-memory
+           entries, so a request sent in Usuario appears here instantly. */
+        var viewUsuarioEl = document.getElementById("viewUsuario");
+        var viewCalendarioEl = document.getElementById("viewCalendario");
+        var viewAprobacionEl = document.getElementById("viewAprobacion");
+        var btnViewUsuario = document.getElementById("btnViewUsuario");
+        var btnViewCalendario = document.getElementById("btnViewCalendario");
+        var btnViewAprobacion = document.getElementById("btnViewAprobacion");
+        var backToAppEl = document.getElementById("backToApp");
+        var bnavCalendario = document.getElementById("bnavCalendario");
+        var bnavUsuario = document.getElementById("bnavUsuario");
+        var bnavAprobacion = document.getElementById("bnavAprobacion");
+        var headerSubtitle = document.getElementById("headerSubtitle");
+        var currentView = "calendario";
+        var ROUTES = { usuario: "#/usuario", calendario: "#/calendario", aprobacion: "#/aprobacion" };
+
+        function viewFromHash() {
+          var h = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
+          if (h === "aprobacion" || h === "supervisor" || h === "aprobar") return "aprobacion";
+          if (h === "calendario" || h === "disponibilidad") return "calendario";
+          if (h === "usuario") return "usuario";
+          return null;
+        }
+
+        function showView(which, opts) {
+          opts = opts || {};
+          var isUser = which === "usuario";
+          var isCal = which === "calendario";
+          var isAprob = which === "aprobacion";
+          currentView = which;
+          viewUsuarioEl.hidden = !isUser;
+          viewCalendarioEl.hidden = !isCal;
+          viewAprobacionEl.hidden = !isAprob;
+          btnViewUsuario.setAttribute("aria-pressed", isUser ? "true" : "false");
+          btnViewCalendario.setAttribute("aria-pressed", isCal ? "true" : "false");
+          btnViewAprobacion.setAttribute("aria-pressed", isAprob ? "true" : "false");
+          if (bnavCalendario) bnavCalendario.setAttribute("aria-pressed", isCal ? "true" : "false");
+          if (bnavUsuario) bnavUsuario.setAttribute("aria-pressed", isUser ? "true" : "false");
+          if (bnavAprobacion) bnavAprobacion.setAttribute("aria-pressed", isAprob ? "true" : "false");
+          /* Separate-page chrome: on the approval page the tab switcher
+             disappears and only the back link + date remain. */
+          document.body.classList.toggle("is-aprob-page", isAprob);
+          if (backToAppEl) backToAppEl.hidden = !isAprob;
+          if (isUser) {
+            headerSubtitle.textContent = "EVA | ConMet de México · Usuario";
+            document.title = "Vacaciones EVA — Usuario · Solicitar vacaciones";
+            renderMyRequests();
+          } else if (isCal) {
+            headerSubtitle.textContent = "EVA | ConMet de México · Calendario de disponibilidad";
+            document.title = "Vacaciones EVA — Calendario de disponibilidad";
+            renderSummary();
+            renderAll();
+            renderUpcoming();
+            renderCoverage();
+          } else {
+            headerSubtitle.textContent = "EVA | ConMet de México · Aprobación (supervisor)";
+            document.title = "Vacaciones EVA — Aprobación · Supervisor (página aparte)";
+            renderAprobSummary();
+            renderPendingList();
+            renderResolvedList();
+          }
+          if (!opts.keepHash && window.location.hash !== ROUTES[which]) {
+            try { window.history.pushState(null, "", ROUTES[which]); } catch (e) { window.location.hash = ROUTES[which]; }
+          }
+          if (!opts.keepScroll) window.scrollTo(0, 0);
+        }
+        function goToView(which) { showView(which); }
+        btnViewUsuario.addEventListener("click", function () { showView("usuario"); });
+        btnViewCalendario.addEventListener("click", function () { showView("calendario"); });
+        /* The Aprobación header control is a real link to #/aprobacion;
+           intercept it so navigation stays in-page (shared data) while
+           the URL still becomes the page's own route. */
+        btnViewAprobacion.addEventListener("click", function (ev) { ev.preventDefault(); showView("aprobacion"); });
+        if (backToAppEl) {
+          backToAppEl.addEventListener("click", function (ev) { ev.preventDefault(); showView("calendario"); });
+        }
+        document.querySelectorAll('a[href="#/aprobacion"]').forEach(function (a) {
+          if (a === btnViewAprobacion || a === backToAppEl) return;
+          a.addEventListener("click", function (ev) { ev.preventDefault(); showView("aprobacion"); });
+        });
+        document.querySelectorAll('a[href="#/usuario"]').forEach(function (a) {
+          if (a === backToAppEl) return;
+          a.addEventListener("click", function (ev) { ev.preventDefault(); showView("usuario"); });
+        });
+        window.addEventListener("hashchange", function () {
+          var v = viewFromHash();
+          if (v && v !== currentView) showView(v, { keepHash: true });
+          else if (v) showView(v, { keepHash: true, keepScroll: true });
+        });
+        window.addEventListener("popstate", function () {
+          var v = viewFromHash();
+          if (v) showView(v, { keepHash: true });
+        });
+
+        /* ---------- User request form ---------- */
+        var form = document.getElementById("reqForm");
+        var inNomina = document.getElementById("fNomina");
+        var inNombre = document.getElementById("fNombre");
+        var inDepto = document.getElementById("fDepto");
+        var inTurno = document.getElementById("fTurno");
+        var inInicio = document.getElementById("fInicio");
+        var inFin = document.getElementById("fFin");
+        var inDisponibles = document.getElementById("fDisponibles");
+        var inObs = document.getElementById("fObs");
+        var daysPreview = document.getElementById("daysPreview");
+        var formError = document.getElementById("formError");
+
+        function parseDateInput(v) {
+          if (!v) return null;
+          var p = v.split("-");
+          if (p.length !== 3) return null;
+          var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+          return isNaN(d.getTime()) ? null : startOfDay(d);
+        }
+        /* Business days: Monday–Friday, both endpoints inclusive. */
+        function businessDays(start, end) {
+          var n = 0;
+          for (var t = start.getTime(); t <= end.getTime(); t += DAY) {
+            var dow = new Date(t).getDay();
+            if (dow !== 0 && dow !== 6) n++;
+          }
+          return n;
+        }
+        function setFieldError(input, errId, msg) {
+          var err = document.getElementById(errId);
+          if (msg) {
+            err.textContent = msg;
+            err.hidden = false;
+            input.classList.add("invalid");
+            input.setAttribute("aria-invalid", "true");
+          } else {
+            err.textContent = "";
+            err.hidden = true;
+            input.classList.remove("invalid");
+            input.removeAttribute("aria-invalid");
+          }
+          return !msg;
+        }
+        function updateDaysPreview() {
+          var s = parseDateInput(inInicio.value);
+          var e = parseDateInput(inFin.value);
+          if (s && e && e >= s) {
+            var n = businessDays(s, e);
+            daysPreview.textContent = "Días hábiles en el rango (lunes a viernes): " + n + (n === 1 ? " día." : " días.");
+            updateUserSummary(n);
+          } else {
+            daysPreview.textContent = "";
+            updateUserSummary();
+          }
+        }
+        inInicio.addEventListener("change", updateDaysPreview);
+        inFin.addEventListener("change", updateDaysPreview);
+        inDisponibles.addEventListener("input", function () { updateUserSummary(); });
+
+        function renderConfirmation(e) {
+          var restantes = e.disponibles - e.diasHabiles;
+          var st0 = displayStatus(e);
+          document.getElementById("confirmation").innerHTML =
+            '<div class="conf-head"><span id="confHeadText" data-folio="' + esc(e.folio) + '">Solicitud enviada</span>'
+            + '<span class="badge ' + st0 + '" data-conf-folio="' + esc(e.folio) + '">' + statusLabel(st0) + '</span></div>'
+            + '<div class="folio">' + esc(e.folio) + "</div>"
+            + '<dl class="conf-list">'
+            + "<div><dt>Nombre</dt><dd>" + esc(e.name) + "</dd></div>"
+            + "<div><dt>Número de nómina</dt><dd>" + esc(e.nomina) + "</dd></div>"
+            + "<div><dt>Departamento</dt><dd>" + deptLabel(e.dept) + "</dd></div>"
+            + "<div><dt>Turno</dt><dd>" + esc(safeTurno(e.turno)) + "</dd></div>"
+            + "<div><dt>Periodo</dt><dd>" + rangeText(e) + "</dd></div>"
+            + "<div><dt>Días hábiles solicitados</dt><dd>" + e.diasHabiles + "</dd></div>"
+            + "<div><dt>Días disponibles</dt><dd>" + e.disponibles + "</dd></div>"
+            + "<div><dt>Días restantes</dt><dd>" + restantes + "</dd></div>"
+            + "</dl>"
+            + '<button type="button" class="see-cal-btn" id="goCalendarioBtn">Ver en el Calendario de disponibilidad</button>'
+            + '<button type="button" class="see-cal-btn" id="goAprobacionBtn" style="margin-top:8px;">Ir a Aprobación (supervisor)</button>';
+          document.getElementById("goCalendarioBtn").addEventListener("click", function () {
+            showView("calendario");
+          });
+          document.getElementById("goAprobacionBtn").addEventListener("click", function () {
+            showView("aprobacion");
+          });
+        }
+
+        /* Tarjetas superiores de la vista Usuario, estilo del diseño:
+           Días disponibles / solicitados / restantes y la pastilla de
+           estado, calculados de las solicitudes reales de la sesión. */
+        function updateUserSummary(previewDays) {
+          var dispEl = document.getElementById("uStatDisp");
+          if (!dispEl) return;
+          var latest = myRequests.length ? myRequests[0] : null;
+          var disp = parseInt(inDisponibles.value, 10);
+          if (latest && latest.disponibles) disp = latest.disponibles;
+          if (isNaN(disp)) disp = 0;
+          var sol = 0;
+          myRequests.forEach(function (e) {
+            if (e.status === "pendiente" || e.status === "aprobada") sol += e.diasHabiles || 0;
+          });
+          if (!myRequests.length && typeof previewDays === "number") sol = previewDays;
+          dispEl.textContent = disp;
+          document.getElementById("uStatSol").textContent = sol;
+          document.getElementById("uStatRest").textContent = disp - sol;
+          var pillText = document.getElementById("userStatusText");
+          if (pillText) {
+            if (latest) {
+              var st = displayStatus(latest);
+              pillText.textContent = "Estado: " + (st === "pendiente" ? "Pendiente de aprobación" : statusLabel(st)) + " · " + latest.folio;
+            } else {
+              pillText.textContent = "Tus solicitudes quedan en estado: Pendiente de aprobación";
+            }
+          }
+        }
+
+        function renderMyRequests() {
+          document.getElementById("myEmpty").hidden = myRequests.length > 0;
+          var html = "";
+          myRequests.forEach(function (e) {
+            var st = displayStatus(e);
+            html += "<li>"
+              + '<span class="avatar ' + deptSlug(e.dept) + '">' + esc(initials(e.name)) + "</span>"
+              + '<span class="who"><b>' + esc(e.folio) + " · " + esc(e.name) + "</b>"
+              + "<small>" + deptLabel(e.dept) + " · " + turnoLabel(e) + " · " + rangeText(e) + " · " + e.diasHabiles
+              + (e.diasHabiles === 1 ? " día hábil" : " días hábiles") + "</small></span>"
+              + '<span class="badge ' + st + '">' + statusLabel(st) + "</span>"
+              + "</li>";
+          });
+          document.getElementById("myList").innerHTML = html;
+          updateUserSummary();
+        }
+
+        form.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          formError.hidden = true;
+          formError.textContent = "";
+
+          var nomina = inNomina.value.trim();
+          var nombre = inNombre.value.trim();
+          var dept = inDepto.value;
+          var turno = inTurno.value;
+          var start = parseDateInput(inInicio.value);
+          var end = parseDateInput(inFin.value);
+          var disponibles = parseInt(inDisponibles.value, 10);
+
+          var ok = true;
+          var firstBad = null;
+          function check(input, errId, msg) {
+            var valid = setFieldError(input, errId, msg);
+            if (!valid) { ok = false; if (!firstBad) firstBad = input; }
+          }
+
+          check(inNomina, "errNomina",
+            !nomina ? "Captura tu número de nómina."
+            : !/^\d+$/.test(nomina) ? "El número de nómina solo debe llevar dígitos."
+            : "");
+          check(inNombre, "errNombre",
+            !nombre ? "Captura tu nombre completo."
+            : nombre.split(/\s+/).length < 2 ? "Captura nombre y apellidos."
+            : "");
+          check(inDepto, "errDepto", !dept || DEPTS.indexOf(dept) === -1 ? "Selecciona tu departamento." : "");
+          check(inTurno, "errTurno", !turno || TURNOS.indexOf(turno) === -1 ? "Selecciona tu turno: T1 o T2." : "");
+          check(inInicio, "errInicio", !start ? "Selecciona la fecha de inicio." : "");
+          check(inFin, "errFin",
+            !end ? "Selecciona la fecha de fin."
+            : (start && end < start) ? "La fecha de fin no puede ser anterior a la de inicio."
+            : "");
+          check(inDisponibles, "errDisponibles",
+            isNaN(disponibles) || disponibles < 1 ? "Captura tus días disponibles (mínimo 1)."
+            : disponibles > 60 ? "Revisa tus días disponibles: el máximo es 60."
+            : "");
+
+          var diasHabiles = 0;
+          if (ok && start && end) {
+            diasHabiles = businessDays(start, end);
+            if (diasHabiles === 0) {
+              ok = false;
+              formError.textContent = "El rango elegido no incluye días hábiles (lunes a viernes). Elige otras fechas.";
+              formError.hidden = false;
+              if (!firstBad) firstBad = inInicio;
+            } else if (diasHabiles > disponibles) {
+              ok = false;
+              formError.textContent = "Solicitas " + diasHabiles + " días hábiles, pero capturaste "
+                + disponibles + " días disponibles. Ajusta las fechas o tus días disponibles.";
+              formError.hidden = false;
+              if (!firstBad) firstBad = inFin;
+            }
+          }
+          if (ok && start && end) {
+            var conflict = findDeptTurnoConflict(start, end, dept, turno, null);
+            if (conflict) {
+              ok = false;
+              var alt = suggestAlternative(start, end, dept, turno);
+              formError.textContent = "No puedes solicitar esos días: " + conflict.name + " (" + dept + " · " + turno + ") ya tiene una solicitud "
+                + (conflict.status === "aprobada" ? "aprobada" : "pendiente") + " del " + rangeText(conflict) + ". "
+                + "En el mismo departamento solo se permite si es de otro turno."
+                + (alt ? " Sugerencia: el siguiente periodo libre para " + dept + " · " + turno + " es del " + fmtShort.format(alt.start) + " al " + fmtShort.format(alt.end) + "." : "");
+              formError.hidden = false;
+              if (!firstBad) firstBad = inInicio;
+            } else {
+              var cap = findCapacityConflict(start, end, turno, null);
+              if (cap) {
+                ok = false;
+                var alt2 = suggestAlternative(start, end, dept, turno);
+                formError.textContent = "No puedes solicitar esos días: el " + fmtShort.format(cap.date) + " ya hay 2 personas en " + turno
+                  + " con vacaciones pendientes o aprobadas (" + cap.list.map(function (e) { return e.name + " · " + e.dept + " · " + (e.status === "aprobada" ? "aprobada" : "pendiente"); }).join(", ") + "). "
+                  + "El máximo es 2 personas por día y turno, aunque sean de departamentos distintos."
+                  + (alt2 ? " Sugerencia: el siguiente periodo con cupo libre en " + turno + " es del " + fmtShort.format(alt2.start) + " al " + fmtShort.format(alt2.end) + "." : " Prueba con el otro turno o con otras fechas.");
+                formError.hidden = false;
+                if (!firstBad) firstBad = inInicio;
+              }
+            }
+          }
+          if (!ok) {
+            if (formError.hidden) {
+              formError.textContent = "Revisa los campos marcados antes de enviar tu solicitud.";
+              formError.hidden = false;
+            }
+            if (firstBad) firstBad.focus();
+            return;
+          }
+
+          folioCounter += 1;
+          entryIdCounter += 1;
+          var folio = "VAC-" + today.getFullYear() + "-"
+            + ("00" + folioCounter).slice(-3);
+          var entry = {
+            id: entryIdCounter,
+            name: nombre,
+            dept: dept,
+            turno: turno,
+            start: start,
+            end: end,
+            status: "pendiente",
+            folio: folio,
+            nomina: nomina,
+            disponibles: disponibles,
+            diasHabiles: diasHabiles,
+            observaciones: inObs.value.trim()
+          };
+          entries.push(entry);
+          myRequests.unshift(entry);
+
+          /* Point the availability calendar at the new request so it is
+             visible as soon as the view changes. */
+          selected = start;
+          view = new Date(start.getFullYear(), start.getMonth(), 1);
+          refreshAllViews();
+
+          renderConfirmation(entry);
+          renderMyRequests();
+          form.reset();
+          inDisponibles.value = "12";
+          daysPreview.textContent = "";
+          document.getElementById("confirmation").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        refreshAllViews();
+        updateUserSummary();
+        /* Land on the page named by the URL: a supervisor opening
+           #/aprobacion goes straight to the separate approval page. */
+        showView(viewFromHash() || "calendario", { keepHash: true });
+      })();
+    </script>
+  </body>
+</html>
