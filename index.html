@@ -1048,11 +1048,11 @@
               return {
                 id: entryIdCounter,
                 name: String(r.nombre || ""),
-                dept: safeDept(String(r.departamento || "")),
-                turno: safeTurno(String(r.turno || "")),
+                dept: safeDept(String(r.departamento || "").toUpperCase()),
+                turno: safeTurno(String(r.turno || "").toUpperCase()),
                 start: startD || today,
                 end: endD || today,
-                status: ["pendiente", "aprobada", "rechazada", "cancelada"].indexOf(String(r.estado || "")) !== -1 ? String(r.estado) : "pendiente",
+                status: ["pendiente", "aprobada", "rechazada", "cancelada"].indexOf(String(r.estado || "").toLowerCase()) !== -1 ? String(r.estado || "").toLowerCase() : "pendiente",
                 folio: String(r.folio || ""),
                 nomina: String(r.nomina || ""),
                 diasHabiles: dias,
@@ -1650,9 +1650,21 @@
 
         function parseDateInput(v) {
           if (!v) return null;
-          var p = v.split("-");
-          if (p.length !== 3) return null;
-          var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+          v = String(v).trim();
+          var d = null;
+          if (v.indexOf("/") !== -1) {
+            /* Formato mes/día/año: MM/DD/YY o MM/DD/YYYY (así llegan
+               las fechas capturadas a mano en la hoja de Google). */
+            var q = v.split("/");
+            if (q.length !== 3) return null;
+            var yy = parseInt(q[2], 10);
+            if (yy < 100) yy += 2000;
+            d = new Date(yy, parseInt(q[0], 10) - 1, parseInt(q[1], 10));
+          } else {
+            var p = v.split("-");
+            if (p.length !== 3) return null;
+            d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+          }
           return isNaN(d.getTime()) ? null : startOfDay(d);
         }
         /* Business days: Monday–Friday, both endpoints inclusive. */
