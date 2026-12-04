@@ -182,6 +182,22 @@
       }
       .status-pill svg { width: 17px; height: 17px; flex: 0 0 auto; }
 
+      /* ---------- Aviso de carga de la base de datos ---------- */
+      .db-status {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        background: var(--card); border: 1px solid var(--card-border);
+        border-radius: 12px; box-shadow: var(--shadow);
+        padding: 11px 16px; margin-bottom: 20px;
+        font-weight: 600; color: var(--muted);
+      }
+      .db-status[hidden] { display: none; }
+      .db-status.error { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+      .db-retry {
+        margin-left: auto;
+        border: 1.5px solid currentColor; background: transparent; color: inherit;
+        border-radius: 8px; padding: 6px 16px; font-weight: 700; min-height: 2.4rem;
+      }
+
       /* ---------- Layout ---------- */
       .layout {
         display: grid;
@@ -705,6 +721,10 @@
     </header>
 
     <main class="wrap">
+      <div class="db-status" id="dbStatus" role="status">
+        <span id="dbStatusText">Cargando solicitudes…</span>
+        <button type="button" class="db-retry" id="dbRetry" hidden>Reintentar</button>
+      </div>
       <!-- ============ Vista del usuario ============ -->
       <div id="viewUsuario" hidden>
         <div class="view-heading">
@@ -915,8 +935,8 @@
       <div id="viewAprobacion" hidden>
         <div class="aprob-page-head">
           <div>
-            <h3>Página independiente · Solo para el supervisor</h3>
-            <p>Esta es una página aparte dentro de la misma app: tiene su propio enlace y su propia entrada. No necesitas pasar por Usuario ni por el Calendario para llegar aquí, y lo que apruebes o rechaces se refleja al instante en las otras dos interfaces porque comparten los mismos datos de la sesión.</p>
+            <h3>Solo para el supervisor</h3>
+            <p>Lo que apruebes, rechaces o canceles aquí se guarda en la base de datos y se refleja en el Calendario de disponibilidad.</p>
           </div>
           <div class="route"><b>Enlace directo de esta página</b><code>#/aprobacion</code></div>
         </div>
@@ -975,7 +995,7 @@
       </div>
     </main>
 
-    <footer>Vacaciones EVA · Página principal: Calendario de disponibilidad · Usuario para solicitar (con turno T1/T2) · Aprobación (supervisor) en su página aparte con enlace directo <b>#/aprobacion</b>, dentro de la misma app y con los mismos datos de la sesión.</footer>
+    <footer>Vacaciones EVA · EVA | ConMet de México</footer>
 
     <script>
       (function () {
@@ -1024,11 +1044,35 @@
           });
         }
 
+        /* Normaliza un valor capturado a mano en la hoja: quita
+           espacios y acentos y lo pasa a minúsculas, para que
+           " Pendiente ", "PENDIENTE" o "pendiene" (error de captura
+           real visto en la hoja) se lean igual que "pendiente". */
+        function normKey(v) {
+          var s = String(v == null ? "" : v).trim().toLowerCase();
+          if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return s;
+        }
+        function normEstado(v) {
+          var s = normKey(v);
+          if (s === "pendiente" || s === "pendiene" || s === "pendient" || s === "pend" || s === "en espera" || s === "solicitada") return "pendiente";
+          if (s === "aprobada" || s === "aprobado" || s === "autorizada" || s === "autorizado") return "aprobada";
+          if (s === "rechazada" || s === "rechazado" || s === "denegada" || s === "denegado") return "rechazada";
+          if (s === "cancelada" || s === "cancelado" || s === "anulada" || s === "anulado") return "cancelada";
+          return "pendiente";
+        }
+
         /* Descarga todas las solicitudes de la hoja y llena `entries`,
            mapeando cada fila al formato interno (fechas como Date).
            Ajusta folioCounter al folio más alto existente para no
-           repetir folios. Si la descarga falla, se conserva el estado
-           actual (vacío al arrancar). */
+           repetir folios. Las filas incompletas (sin nombre o sin
+           fechas válidas, p. ej. folios capturados a mano sin datos)
+           se omiten: antes se cargaban con la fecha de hoy y aparecían
+           como solicitudes fantasma que bloqueaban el día. Los días
+           hábiles siempre se recalculan de las fechas, porque el valor
+           capturado en la hoja ha llegado incorrecto (rangos de 6 días
+           hábiles con "1" capturado). Devuelve true si la descarga
+           funcionó y false si falló (se conserva el estado actual). */
         function loadRequestsFromSheet() {
           return fetch(API_URL).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1036,39 +1080,43 @@
           }).then(function (data) {
             if (!data || data.ok !== true || !Array.isArray(data.requests)) throw new Error("Respuesta inesperada de la base de datos.");
             var maxFolio = 0;
-            var loaded = data.requests.map(function (r) {
+            var loaded = [];
+            data.requests.forEach(function (r) {
               var m = /(\d+)\s*$/.exec(String(r.folio || ""));
               var num = m ? parseInt(m[1], 10) : 0;
               if (num > maxFolio) maxFolio = num;
+              var nombre = String(r.nombre || "").trim();
               var startD = parseDateInput(String(r.inicio || ""));
               var endD = parseDateInput(String(r.fin || "")) || startD;
-              var dias = parseInt(r.dias, 10);
-              if (isNaN(dias)) dias = (startD && endD) ? businessDays(startD, endD) : 0;
+              if (!nombre || !startD || !endD) return;
+              if (endD < startD) { var tmp = startD; startD = endD; endD = tmp; }
               entryIdCounter += 1;
-              return {
+              loaded.push({
                 id: entryIdCounter,
-                name: String(r.nombre || ""),
-                dept: safeDept(String(r.departamento || "").toUpperCase()),
-                turno: safeTurno(String(r.turno || "").toUpperCase()),
-                start: startD || today,
-                end: endD || today,
-                status: ["pendiente", "aprobada", "rechazada", "cancelada"].indexOf(String(r.estado || "").toLowerCase()) !== -1 ? String(r.estado || "").toLowerCase() : "pendiente",
-                folio: String(r.folio || ""),
-                nomina: String(r.nomina || ""),
-                diasHabiles: dias,
+                name: nombre,
+                dept: safeDept(String(r.departamento || "").trim().toUpperCase()),
+                turno: safeTurno(String(r.turno || "").trim().toUpperCase()),
+                start: startD,
+                end: endD,
+                status: normEstado(r.estado),
+                folio: String(r.folio || "").trim(),
+                nomina: String(r.nomina || "").trim(),
+                diasHabiles: businessDays(startD, endD),
                 observaciones: String(r.observaciones || "")
-              };
+              });
             });
             /* Conservar solicitudes capturadas en esta sesión que aún
                no vengan en la descarga (p. ej. enviadas mientras la
                carga inicial estaba en curso). */
             var loadedFolios = loaded.map(function (e) { return e.folio; });
-            var localOnly = entries.filter(function (e) { return loadedFolios.indexOf(e.folio) === -1; });
+            var localOnly = entries.filter(function (e) { return e.folio && loadedFolios.indexOf(e.folio) === -1; });
             entries = loaded.concat(localOnly);
             if (maxFolio > folioCounter) folioCounter = maxFolio;
+            return true;
           }).catch(function () {
             /* Sin conexión o error de la hoja: se conserva el estado
-               actual (vacío al arrancar). */
+               actual (vacío al arrancar) y se avisa con false. */
+            return false;
           });
         }
 
@@ -1376,8 +1424,7 @@
           if (!listEl || !emptyEl) return;
           var resolved = entries
             .filter(function (e) { return e.status === "aprobada" || e.status === "rechazada" || e.status === "cancelada"; })
-            .sort(function (a, b) { return a.start - b.start; })
-            .slice(0, 12);
+            .sort(function (a, b) { return a.start - b.start; });
           emptyEl.hidden = resolved.length > 0;
           var html = "";
           resolved.forEach(function (e) {
@@ -1449,8 +1496,26 @@
             }
           }).catch(function () {
             entry._saving = false;
-            showAprobError("No se pudo guardar el cambio de " + entry.name + " en la base de datos. Revisa tu conexión e inténtalo de nuevo; el estado no se modificó.");
-            window.scrollTo(0, 0);
+            /* Una respuesta perdida no significa que el cambio no se
+               haya guardado: se vuelve a leer la hoja y solo se marca
+               error si el nuevo estado realmente no está ahí. */
+            loadRequestsFromSheet().then(function (ok) {
+              var saved = null;
+              if (ok) {
+                for (var i = 0; i < entries.length; i++) {
+                  if (entries[i].folio === entry.folio) { saved = entries[i]; break; }
+                }
+              }
+              if (saved && saved.status === newStatus) {
+                setDbStatus("ok");
+                refreshSupervisor();
+                renderMyRequests();
+              } else {
+                if (ok) setDbStatus("ok");
+                showAprobError("No se pudo guardar el cambio de " + entry.name + " en la base de datos. Revisa tu conexión e inténtalo de nuevo; el estado no se modificó.");
+                window.scrollTo(0, 0);
+              }
+            });
           });
         }
 
@@ -1651,6 +1716,10 @@
         function parseDateInput(v) {
           if (!v) return null;
           v = String(v).trim();
+          /* Fecha-hora ISO de la hoja (2026-12-01T00:00:00.000Z): se
+             toma solo la parte de la fecha, sin convertir la zona
+             horaria, para que el día no se mueva. */
+          if (/^\d{4}-\d{2}-\d{2}T/.test(v)) v = v.slice(0, 10);
           var d = null;
           if (v.indexOf("/") !== -1) {
             /* Formato mes/día/año: MM/DD/YY o MM/DD/YYYY (así llegan
@@ -1845,8 +1914,9 @@
             return;
           }
 
+          var folioNum = folioCounter + 1;
           var folio = "VAC-" + today.getFullYear() + "-"
-            + ("00" + (folioCounter + 1)).slice(-3);
+            + (folioNum < 1000 ? ("00" + folioNum).slice(-3) : String(folioNum));
           var entry = {
             id: entryIdCounter + 1,
             name: nombre,
@@ -1883,29 +1953,80 @@
           }).then(function () {
             folioCounter += 1;
             entryIdCounter += 1;
+            entry.id = entryIdCounter;
             entries.push(entry);
-            myRequests.unshift(entry);
+            finishCreate(entry);
+          }).catch(function () {
+            /* Una respuesta perdida no significa que la solicitud no
+               se haya guardado: se vuelve a leer la hoja y, si el folio
+               ya está ahí, se confirma como enviada en vez de pedir un
+               reenvío que duplicaría la fila. */
+            loadRequestsFromSheet().then(function (ok) {
+              var saved = null;
+              if (ok) {
+                for (var i = 0; i < entries.length; i++) {
+                  if (entries[i].folio === entry.folio) { saved = entries[i]; break; }
+                }
+              }
+              if (saved) {
+                setDbStatus("ok");
+                finishCreate(saved);
+              } else {
+                submitBtn.disabled = false;
+                submitBtn.textContent = submitLabel;
+                formError.textContent = "No se pudo guardar tu solicitud en la base de datos. Revisa tu conexión e inténtalo de nuevo; tu solicitud no se envió.";
+                formError.hidden = false;
+              }
+            });
+          });
+          function finishCreate(savedEntry) {
+            if (myRequests.indexOf(savedEntry) === -1) myRequests.unshift(savedEntry);
 
             /* Point the availability calendar at the new request so it is
                visible as soon as the view changes. */
-            selected = start;
-            view = new Date(start.getFullYear(), start.getMonth(), 1);
+            selected = savedEntry.start;
+            view = new Date(savedEntry.start.getFullYear(), savedEntry.start.getMonth(), 1);
             refreshAllViews();
 
-            renderConfirmation(entry);
+            renderConfirmation(savedEntry);
             renderMyRequests();
             form.reset();
             daysPreview.textContent = "";
             submitBtn.disabled = false;
             submitBtn.textContent = submitLabel;
             document.getElementById("confirmation").scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }).catch(function () {
-            submitBtn.disabled = false;
-            submitBtn.textContent = submitLabel;
-            formError.textContent = "No se pudo guardar tu solicitud en la base de datos. Revisa tu conexión e inténtalo de nuevo; tu solicitud no se envió.";
-            formError.hidden = false;
-          });
+          }
         });
+
+        /* ---------- Estado de carga de la base de datos ----------
+           Mientras la hoja no responde, los contadores en cero se
+           podrían confundir con "no hay solicitudes". Este aviso
+           distingue cargando / error (con Reintentar) de una lista
+           realmente vacía, y se oculta cuando la carga funciona. */
+        var dbStatusEl = document.getElementById("dbStatus");
+        var dbStatusTextEl = document.getElementById("dbStatusText");
+        var dbRetryBtn = document.getElementById("dbRetry");
+        function setDbStatus(state) {
+          if (!dbStatusEl) return;
+          if (state === "ok") { dbStatusEl.hidden = true; return; }
+          dbStatusEl.hidden = false;
+          dbStatusEl.classList.toggle("error", state === "error");
+          dbStatusTextEl.textContent = state === "error"
+            ? "No se pudieron cargar las solicitudes de la base de datos. Revisa tu conexión: lo que se muestra puede estar incompleto."
+            : "Cargando solicitudes…";
+          dbRetryBtn.hidden = state !== "error";
+        }
+        function refreshFromSheet() {
+          setDbStatus("loading");
+          return loadRequestsFromSheet().then(function (ok) {
+            setDbStatus(ok ? "ok" : "error");
+            refreshAllViews();
+            renderMyRequests();
+            updateUserSummary();
+            return ok;
+          });
+        }
+        if (dbRetryBtn) dbRetryBtn.addEventListener("click", refreshFromSheet);
 
         refreshAllViews();
         updateUserSummary();
@@ -1914,11 +2035,7 @@
         showView(viewFromHash() || "calendario", { keepHash: true });
         /* Descargar las solicitudes de la hoja compartida y, al
            terminar, refrescar todas las vistas con lo guardado. */
-        loadRequestsFromSheet().then(function () {
-          refreshAllViews();
-          renderMyRequests();
-          updateUserSummary();
-        });
+        refreshFromSheet();
       })();
     </script>
   </body>
